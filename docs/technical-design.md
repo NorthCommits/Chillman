@@ -1,0 +1,219 @@
+# Chilman: backend technical design
+
+Dec 29, 2026 · @Swapnil Bhattacharya
+
+## Agentic method
+
+**Recommendation: no agent on the request path.** A proxy request runs through a fixed pipeline in plain Python. Agents work away from it: one attacks the detectors offline, and one answers questions in the signed-in console.
+
+An LLM agent that decides what to mask would have to read the raw data first. That breaks the product’s main promise. It would also add delay, cost and answers that differ between runs.
+
+| Option | Trade-off | Verdict |
+| --- | --- | --- |
+| A. Fixed pipeline in plain Python | Predictable, fast, testable; not agentic | Recommended for requests |
+| B. Graph framework such as LangGraph | Useful for branching and resumable work; this flow has neither | Not needed |
+| C. LLM agent picks and runs detectors | Sees raw data, varies between runs, slower | Rejected |
+
+**Where the agent belongs: a red-team loop** (proposed addition to the PRD, priority P1)
+
+1. An attacker agent writes synthetic Hinglish messages that hide identifiers in new ways.
+2. The harness runs the detectors and checks each message against its planted values.
+3. The agent reads the misses and tries variations, up to a fixed budget.
+4. A person reviews each miss before it becomes a regression test.
+
+Build it with Pydantic AI and a Bedrock model. It touches synthetic data only, and it never writes to the frozen benchmark set.
+
+## Architecture
+
+One FastAPI app runs in a single Lambda function in Mumbai, behind an API Gateway HTTP API. Mangum adapts FastAPI to Lambda. The playground is a static site on S3 and CloudFront that calls the same API.
+
+![Chilman architecture on AWS](images/image-8bba32ad6b1246a4.png)
+
+- Request-path detection is rules only, so the function stays small and starts quickly.
+- Comprehend, Guardrails and Presidio run in the benchmark. Choosing one per request stays P1.
+- The model is called through the Bedrock Converse API with IAM permissions, so there is no model API key to store.
+
+## Request flow
+
+Every check that can reject a request happens before the model is called.
+
+![Sequence of one masked chat call](images/image-c194c8bb49100154.png)
+
+| Step | If it fails |
+| --- | --- |
+| Check API key and rate limit | 401 or 429 |
+| Check the request shape; reject images, tools and streaming | 422 |
+| Check consent for this user and purpose | 403 |
+| Detect and tokenise every message, including the system prompt | 503, nothing sent |
+| Save token mappings and write the sealed copy | 503, nothing sent |
+| Call the model with masked text only, with an output cap | 502 or 504 |
+| Restore tokens in the reply and write the event log | Unknown tokens are left in place and flagged |
+
+Unrecognised request fields are rejected, not forwarded. A field nobody scans is a way for raw data to reach the model.
+
+A blocked or failed call from a known API key also writes an event with its reason, so the console can explain it.
+
+## Backend design
+
+Routes stay thin. The pipeline depends on small interfaces, so detectors, storage and the model can each be replaced in tests.
+
+```text
+backend/
+  app/
+    main.py          proxy and management API (Mangum)
+    agent_main.py    console agent entry point (AG-UI)
+    api/             routes, request and response models, auth
+    core/            pipeline, settings, errors
+    detect/          Detector interface, rules, checksums
+    tokens/          tokenise and restore
+    vault/           user keys and token mappings
+    consent/         consent records
+    audit/           event log
+    stats/           queries shared by console routes and agent tools
+    apps/            apps, owners and API keys
+    agent/           tools, instructions, input cleaning
+    archive/         sealed copy writer
+    llm/             ModelClient interface, Bedrock client
+  bench/             detector adapters, scoring, red-team agent
+  tests/
+infra/               CDK stacks
+web/                 landing, docs, console, playground
+```
+
+**API**
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /v1/chat/completions` | Masked chat, OpenAI-compatible |
+| `PUT /v1/users/{id}/consents/{purpose}` | Record consent |
+| `DELETE /v1/users/{id}/consents/{purpose}` | Withdraw consent |
+| `GET /v1/users/{id}/events` | Evidence for that user, no raw values |
+| `DELETE /v1/users/{id}` | Erase live data and return a receipt |
+| `POST /v1/playground/run` | Original, masked and restored text; stores nothing |
+| `GET /v1/health` | Health check |
+| /console/apps and /console/apps/{app}/keys | Manage apps and keys (Cognito sign-in) |
+| /console/apps/{app}/stats, events and erasure | Normal console screens (Cognito sign-in) |
+| POST /agent (separate function URL) | AG-UI event stream |
+
+Chat calls carry `Authorization: Bearer <key>`, `X-Chilman-User`, `X-Chilman-Purpose` and an optional `X-Chilman-Session`. The scoreboard is a static file published with the playground.
+
+**Data model** (DynamoDB). `{u}` is a keyed hash of the app and user id, so raw ids are not stored.
+
+| Table | Key | Holds |
+| --- | --- | --- |
+| `chilman-main` | `KEY#{hash}` / `META` | App id and limits for an API key |
+| `chilman-main` | `USER#{u}` / `CONSENT#{purpose}` | State and timestamps |
+| `chilman-main` | `USER#{u}` / `SESSION#{s}#TOKEN#{t}` | Encrypted original value |
+| `chilman-main` | `APP#{app}` / `EVENT#{time}#{request}` | Hashed user, types and counts, outcome, block reason, latency; no values. An index on user and time serves one user’s history |
+| `chilman-keys` | `USER#{u}` | Wrapped data key; point-in-time recovery off |
+| chilman-main | DEV#{sub} / APP#{app} | Which developer owns which app |
+
+Within a session, the same value gets the same token, so the model can follow who is who across turns.
+
+## Security, erasure and failures
+
+**Encryption.** Each user gets a data key from KMS. Token mappings are encrypted with it, and only the wrapped key is stored.
+
+**Erasure**
+
+1. Delete the user’s wrapped key. Their token mappings become unreadable.
+2. Delete their mappings and consent records.
+3. Record the erasure and return a receipt: what was destroyed, what is retained and why.
+
+Do not cache data keys between requests, or an erased key could stay usable in a warm Lambda.
+
+**Sealed archive.** The request path writes a copy to S3 as it goes, so erasure never needs to read it. The app role may add objects and ask KMS for a data key, but may not read or decrypt. A separate role reads. Objects expire after the one-year period ends.
+
+**Logs.** Application logs carry request ids, types, counts and timings only. Validation errors must not echo request bodies. A test sends known identifiers and searches the logs for them.
+
+**Limits.** API keys are stored as hashes. API Gateway throttles the whole API, and the app applies per-key limits. The playground gets tighter limits and an input cap.
+
+**Timeout.** An HTTP API waits at most 30 seconds ([AWS](https://docs.aws.amazon.com/lambda/latest/dg/lambda-services.html)), so model output must be capped to fit. Streaming and long replies would need a different front door.
+
+## Console and generative UI
+
+The web app has a public landing page and docs, and a signed-in console. **AG-UI** is the event stream between the console and the agent. **A2UI** is a format for describing UI, which AG-UI can carry ([AG-UI docs](https://docs.ag-ui.com/introduction)).
+
+| Approach | How it works | Decision |
+| --- | --- | --- |
+| Our components over AG-UI | The agent picks a tool; React draws that tool’s result | Version 1 |
+| A2UI | The agent arranges a layout from a catalog we define | Later experiment |
+| Agent-written HTML | The model writes markup or script | Rejected: unsafe to run |
+
+![Chilman console architecture](images/image-cdac997d3e14b3d5.png)
+
+**Tools and components**
+
+| Tool | What the console draws |
+| --- | --- |
+| `masked_by_type(app, days)` | Bar chart with a table |
+| `blocked_calls(app, days)` | Table with the reason for each |
+| `user_timeline(app, user)` | Timeline of consent, calls and erasure |
+| `propose_erasure(app, user)` | Confirm card; the button calls the management API |
+
+Tool results go from our code to the component, so the model never types the numbers on screen. It adds a short summary.
+
+**Safety**
+
+- The signed-in developer comes from the verified Cognito token, never from the request body. Every tool checks that the app is theirs.
+- The browser sends the chat history, so treat all of it as untrusted. Mask it on every run, and drop any system messages, tools or state it sends.
+- A user id typed in chat may itself be a phone number. The model sees a token; the tool swaps it back on the server, in memory only.
+- A token can arrive split across stream chunks, so hold back a partial token until it is complete.
+- Masking covers the listed ID types only. Names still reach the model until R13.
+- The agent’s role can read events. It cannot decrypt, write consent or delete.
+
+**Hosting**
+
+The proxy stays on API Gateway with Mangum. The agent is a second Lambda built from the same code, using the [Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter/blob/main/docs/guide/src/examples/fastapi.md) and a streaming function URL, because an HTTP API cannot stream and stops at 30 seconds. The app checks the Cognito token on every request. Function concurrency and a daily limit per developer cap the cost.
+
+**Libraries**
+
+The server uses Pydantic AI’s [AG-UI adapter](https://github.com/pydantic/pydantic-ai/blob/main/docs/ui/ag-ui.md). The browser uses **CopilotKit** for the chat UI, and its `useRenderTool` hook draws each backend tool’s result with our own React component. It connects straight to the agent with `selfManagedAgents` ([CopilotKit docs](<https://github.com/copilotkit/copilotkit/blob/main/showcase/shell-docs/src/content/docs/(shared)/backend/self-managed-agents.mdx>)), so there is no Node runtime to host and our endpoint does all sign-in checks. CopilotKit’s docs are mixed on how well it supports direct connections. Before building, spike three things: tool calling with gpt-oss-20b, streaming through the deployed URL, and CopilotKit on a direct connection with a Cognito token.
+
+**What the backend needs from the start**
+
+- Every API key belongs to an app, and every app to an owner.
+- Events are stored by app and time, with counts, outcome and block reason.
+- Query functions live in one place, shared by the REST routes and the agent’s tools.
+
+## Deployment, testing and build order
+
+**Deployment.** Python CDK creates everything in `ap-south-1`. The default model is [gpt-oss-20b](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html) (`openai.gpt-oss-20b-1:0`), held in settings. Its response from Mumbai is checked first.
+
+**Testing**
+
+- Unit tests for each rule, the checksums and token restore.
+- API tests with a fake model that asserts no planted identifier arrives.
+- Failure tests: detector, vault and archive errors must send nothing.
+- An erasure test against a deployed stack.
+
+**Build order**
+
+| Step | Done when |
+| --- | --- |
+| 1. Setup | Repo, CDK, and the model, Comprehend and Guardrails answer from Mumbai |
+| 2. Detection | Rules and tokeniser pass tests |
+| 3. Proxy | A masked call works locally |
+| 4. Consent, vault, erasure | Withdrawal blocks calls; erasure test passes |
+| 5. Deploy | API live with keys and limits |
+| 6. Benchmark and playground | Scores published; demo public |
+| 7. Red-team agent | Optional; finds or rules out new misses |
+| 8. Website and console | Sign-in, apps, keys and normal screens work |
+| 9. Generative UI | Four tools render; tests prove one developer cannot read another’s app |
+
+**Decisions** (approved by the project owner on 2026-12-29)
+
+- [x] Fixed pipeline on the request path; the agent is used offline only.
+- [x] Include the red-team agent in version 1, after the core.
+- [x] React with Vite for all web pages.
+
+## AWS access check (2026-12-29, `ap-south-1`)
+
+Run from an assumed-role session, not the root user.
+
+| Check | Outcome |
+| --- | --- |
+| `aws sts get-caller-identity` | Success. Caller is an assumed role, not `:root`. |
+| `bedrock-runtime converse` on `openai.gpt-oss-20b-1:0` with one-token prompt | Blocked by an account-level restriction. An AWS Support case is needed to lift it before Task 6. |
+| `comprehend detect-pii-entities --language-code en --text "test PAN ABCPE1234F"` | `SubscriptionRequiredException: The AWS Access Key Id needs a subscription for the service`. Comprehend needs enabling before the benchmark (plan 2). |
+| `bedrock list-guardrails` | Success. 0 guardrails, service reachable. |
