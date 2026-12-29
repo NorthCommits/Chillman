@@ -1,10 +1,13 @@
 import base64
-import hashlib
+import hmac
 import os
+from hashlib import sha256
 from typing import Any
 
 from botocore.exceptions import ClientError
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pydantic import BaseModel, ConfigDict
 
 from app.detect.types import IdentifierType
@@ -13,9 +16,14 @@ from app.tokens.tokeniser import TokenMapping
 _NONCE_BYTES = 12
 _SESSION_PREFIX = "SESSION#"
 _TOKEN_PREFIX = "#TOKEN#"
+_HASH_KEY_INFO = b"chilman.value_hash"
 
 
 class TokenConflictError(RuntimeError):
+    pass
+
+
+class InvalidSessionIdError(ValueError):
     pass
 
 
@@ -24,6 +32,24 @@ class DestroyedCounts(BaseModel):
 
     data_keys: int
     token_mappings: int
+
+
+def _validate_session_id(session_id: str) -> None:
+    if "#" in session_id:
+        raise InvalidSessionIdError("session_id must not contain '#'")
+
+
+def _derive_hash_key(data_key_plaintext: bytes) -> bytes:
+    return HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=None,
+        info=_HASH_KEY_INFO,
+    ).derive(data_key_plaintext)
+
+
+def _aad(user_hash: str, session_id: str, token: str) -> bytes:
+    return f"{user_hash}:{session_id}:{token}".encode("utf-8")
 
 
 class Vault:
@@ -46,16 +72,23 @@ class Vault:
         session_id: str,
         mappings: list[TokenMapping],
     ) -> None:
+        _validate_session_id(session_id)
         if not mappings:
             return
         wrapped_key = self._ensure_wrapped_key(user_hash)
         plaintext_key = self._kms.decrypt(CiphertextBlob=wrapped_key)["Plaintext"]
         aesgcm = AESGCM(plaintext_key)
+        hash_key = _derive_hash_key(plaintext_key)
         pk = f"USER#{user_hash}"
         for mapping in mappings:
             nonce = os.urandom(_NONCE_BYTES)
-            ciphertext = aesgcm.encrypt(nonce, mapping.value.encode("utf-8"), None)
-            value_hash = hashlib.sha256(mapping.value.encode("utf-8")).hexdigest()
+            associated = _aad(user_hash, session_id, mapping.token)
+            ciphertext = aesgcm.encrypt(
+                nonce, mapping.value.encode("utf-8"), associated
+            )
+            value_hash = hmac.new(
+                hash_key, mapping.value.encode("utf-8"), sha256
+            ).hexdigest()
             sk = f"{_SESSION_PREFIX}{session_id}{_TOKEN_PREFIX}{mapping.token}"
             try:
                 self._main.put_item(
@@ -76,6 +109,7 @@ class Vault:
                 raise
 
     def load(self, user_hash: str, session_id: str) -> list[TokenMapping]:
+        _validate_session_id(session_id)
         pk = f"USER#{user_hash}"
         wrapped = self._keys.get_item(Key={"pk": pk}).get("Item")
         if wrapped is None:
@@ -103,7 +137,7 @@ class Vault:
             plaintext = aesgcm.decrypt(
                 base64.b64decode(item["nonce"]),
                 base64.b64decode(item["ciphertext"]),
-                None,
+                _aad(user_hash, session_id, token),
             ).decode("utf-8")
             mappings.append(
                 TokenMapping(

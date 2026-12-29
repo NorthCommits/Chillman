@@ -1,7 +1,11 @@
+import hashlib
+
 import pytest
+from cryptography.exceptions import InvalidTag
+
 from app.detect.types import IdentifierType
 from app.tokens.tokeniser import TokenMapping
-from app.vault.vault import TokenConflictError, Vault
+from app.vault.vault import InvalidSessionIdError, TokenConflictError, Vault
 
 
 def _mapping(token: str, value: str) -> TokenMapping:
@@ -91,3 +95,72 @@ def test_token_mapping_repr_does_not_leak_value():
     text = repr(mapping)
     assert "ABCPE1234F" not in text
     assert "<redacted>" in text or "value=<" in text
+
+
+def test_token_mapping_str_does_not_leak_value():
+    mapping = TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")
+    assert "ABCPE1234F" not in str(mapping)
+    assert "ABCPE1234F" not in f"{mapping}"
+    assert "ABCPE1234F" not in repr(mapping)
+
+
+def test_value_hash_is_not_plain_sha256(aws, settings):
+    vault = Vault(
+        session=aws.session,
+        main_table_name=settings.chilman_main_table,
+        keys_table_name=settings.chilman_keys_table,
+        kms_key_id=settings.chilman_kms_key_id,
+    )
+    vault.save("user-a", "sess-1", [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")])
+    table = aws.session.resource("dynamodb").Table(settings.chilman_main_table)
+    items = [i for i in table.scan()["Items"] if i["sk"].startswith("SESSION#")]
+    assert len(items) == 1
+    stored = items[0]["value_hash"]
+    assert stored != hashlib.sha256(b"ABCPE1234F").hexdigest()
+
+
+def test_same_value_under_two_users_gives_two_hashes(aws, settings):
+    vault = Vault(
+        session=aws.session,
+        main_table_name=settings.chilman_main_table,
+        keys_table_name=settings.chilman_keys_table,
+        kms_key_id=settings.chilman_kms_key_id,
+    )
+    vault.save("user-a", "sess-1", [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")])
+    vault.save("user-b", "sess-1", [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")])
+    table = aws.session.resource("dynamodb").Table(settings.chilman_main_table)
+    hashes_seen = set()
+    for item in table.scan()["Items"]:
+        if item["sk"].startswith("SESSION#") and "value_hash" in item:
+            hashes_seen.add(item["value_hash"])
+    assert len(hashes_seen) == 2
+
+
+def test_ciphertext_copied_to_another_row_fails_to_decrypt(aws, settings):
+    vault = Vault(
+        session=aws.session,
+        main_table_name=settings.chilman_main_table,
+        keys_table_name=settings.chilman_keys_table,
+        kms_key_id=settings.chilman_kms_key_id,
+    )
+    vault.save("user-a", "sess-1", [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")])
+    table = aws.session.resource("dynamodb").Table(settings.chilman_main_table)
+    original = next(i for i in table.scan()["Items"] if i["sk"] == "SESSION#sess-1#TOKEN#<PAN_1>")
+    forged = dict(original)
+    forged["sk"] = "SESSION#sess-1#TOKEN#<PAN_2>"
+    table.put_item(Item=forged)
+    with pytest.raises(InvalidTag):
+        vault.load("user-a", "sess-1")
+
+
+def test_vault_rejects_session_id_with_hash(aws, settings):
+    vault = Vault(
+        session=aws.session,
+        main_table_name=settings.chilman_main_table,
+        keys_table_name=settings.chilman_keys_table,
+        kms_key_id=settings.chilman_kms_key_id,
+    )
+    with pytest.raises(InvalidSessionIdError):
+        vault.save("user-a", "sess#boom", [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")])
+    with pytest.raises(InvalidSessionIdError):
+        vault.load("user-a", "sess#boom")
