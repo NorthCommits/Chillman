@@ -55,7 +55,7 @@ def test_user_typed_token_is_not_swapped():
 def test_restore_round_trip():
     text = "Noted <PAN_1>"
     mappings = [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")]
-    result = restore(text, mappings)
+    result = restore(text, mappings, reserved=set())
     assert result.text == "Noted ABCPE1234F"
     assert result.unknown_tokens == []
 
@@ -63,7 +63,7 @@ def test_restore_round_trip():
 def test_restore_flags_reshaped_token_as_unknown():
     text = "Noted < PAN_1 >"
     mappings = [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")]
-    result = restore(text, mappings)
+    result = restore(text, mappings, reserved=set())
     assert result.text == "Noted < PAN_1 >"
     assert result.unknown_tokens == ["< PAN_1 >"]
 
@@ -71,3 +71,43 @@ def test_restore_flags_reshaped_token_as_unknown():
 def test_find_tokens_matches_both_shapes():
     tokens = find_tokens("fine <PAN_1> and reshaped < AADHAAR_2 > here")
     assert tokens == {"<PAN_1>", "< AADHAAR_2 >"}
+
+
+def test_restore_leaves_user_typed_token_alone():
+    reserved = {"<PAN_1>"}
+    text = "You said <PAN_1>"
+    mappings = [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")]
+    result = restore(text, mappings, reserved=reserved)
+    assert result.text == "You said <PAN_1>"
+    assert "ABCPE1234F" not in result.text
+    assert result.unknown_tokens == ["<PAN_1>"]
+
+
+def test_tokenise_and_restore_together_respect_reserved():
+    session = TokenSession(
+        existing=[TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")]
+    )
+    user_text = "my fake id is <PAN_1>"
+    reserved = find_tokens(user_text)
+    masked = tokenise(user_text, detections=[], session=session, reserved=reserved)
+    assert masked == "my fake id is <PAN_1>"
+
+    reply = "You said <PAN_1>"
+    result = restore(reply, mappings=[TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")], reserved=reserved)
+    assert result.text == "You said <PAN_1>"
+    assert "ABCPE1234F" not in result.text
+
+
+def test_restore_flags_wrong_case_as_unknown():
+    text = "lower <pan_1> and <Pan_1>"
+    mappings = [TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")]
+    result = restore(text, mappings, reserved=set())
+    assert result.text == text
+    assert "ABCPE1234F" not in result.text
+    assert "<pan_1>" in result.unknown_tokens
+    assert "<Pan_1>" in result.unknown_tokens
+
+
+def test_find_tokens_includes_wrong_case():
+    tokens = find_tokens("<pan_1> and <AADHAAR_2> and <ifsc_3>")
+    assert tokens == {"<pan_1>", "<AADHAAR_2>", "<ifsc_3>"}

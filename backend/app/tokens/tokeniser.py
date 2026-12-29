@@ -5,7 +5,8 @@ from pydantic import BaseModel
 from app.detect.types import Detection, IdentifierType
 
 _IDENTIFIER_NAMES = "|".join(t.name for t in IdentifierType)
-_TOKEN_PATTERN = re.compile(rf"<\s*(?:{_IDENTIFIER_NAMES})_\d+\s*>")
+_TOKEN_PATTERN = re.compile(rf"<\s*(?:{_IDENTIFIER_NAMES})_\d+\s*>", re.IGNORECASE)
+_CANONICAL_TOKEN_PATTERN = re.compile(rf"<(?:{_IDENTIFIER_NAMES})_\d+>")
 
 
 class TokenMapping(BaseModel):
@@ -38,6 +39,10 @@ class TokenSession:
 
     def _absorb_reserved(self, reserved: set[str]) -> None:
         for token in reserved:
+            # a lowercase or reshaped token is a reshape, not a collision:
+            # it never consumes a number, only flags as unknown at restore time.
+            if not _CANONICAL_TOKEN_PATTERN.fullmatch(token):
+                continue
             for identifier_type in IdentifierType:
                 number = _parse_number(token, identifier_type)
                 if number is not None:
@@ -87,13 +92,22 @@ def find_tokens(text: str) -> set[str]:
     return set(_TOKEN_PATTERN.findall(text))
 
 
-def restore(text: str, mappings: list[TokenMapping]) -> RestoreResult:
+def restore(
+    text: str,
+    mappings: list[TokenMapping],
+    reserved: set[str],
+) -> RestoreResult:
     token_to_value = {mapping.token: mapping.value for mapping in mappings}
     unknown: list[str] = []
     seen: set[str] = set()
 
     def replace(match: re.Match[str]) -> str:
         matched = match.group(0)
+        if matched in reserved:
+            if matched not in seen:
+                seen.add(matched)
+                unknown.append(matched)
+            return matched
         if matched in token_to_value:
             return token_to_value[matched]
         if matched not in seen:
