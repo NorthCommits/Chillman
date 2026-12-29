@@ -60,7 +60,8 @@ Routes stay thin. The pipeline depends on small interfaces, so detectors, storag
 ```text
 backend/
   app/
-    main.py          proxy and management API (Mangum)
+    main.py          proxy and management API, FastAPI app factory
+    lambda_handler.py  Mangum entry point for the Lambda runtime
     agent_main.py    console agent entry point (AG-UI)
     api/             routes, request and response models, auth
     core/            pipeline, settings, errors

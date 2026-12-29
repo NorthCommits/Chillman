@@ -39,7 +39,8 @@
 backend/
   pyproject.toml  .env.example
   app/
-    main.py              app factory, health, error handlers, Lambda handler
+    main.py              app factory, health, error handlers
+    lambda_handler.py    Mangum entry point used by the Lambda runtime
     api/                 schemas.py, dependencies.py, chat.py, users.py
     core/                settings.py, aws.py, identity.py, errors.py, pipeline.py
     detect/              types.py, checksums.py, rules.py
@@ -267,7 +268,7 @@ Also assert: each failure code in Global Constraints; detector, vault and archiv
 
 **Produces:** a deployed HTTP API and its URL.
 
-Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index, two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum, HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
+Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index, two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum (handler `app.lambda_handler.handler`, since importing `app.main` must not read settings), HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
 
 The hash secret lives in SSM Parameter Store as a SecureString, created once by CLI. On Lambda, settings read it using a parameter name in `CHILMAN_HASH_SECRET_PARAMETER`. Add this key to the standards table.
 

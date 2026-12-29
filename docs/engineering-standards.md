@@ -98,3 +98,7 @@ Do one task at a time, in this order:
 4. Write a summary: what was built, what failed and why, how it was fixed, the final test results and anything still open.
 5. Open a pull request from `develop` to `main` with `gh pr create`, using the summary as its description.
 6. Stop. The project owner reviews and merges. Start the next task only after the pull request is merged.
+
+## 14. Containers
+
+Claude never starts or stops Docker containers, with `docker`, `docker compose`, `podman`, or any other runtime. When a task needs containers, write the exact commands the owner should run (for example `docker compose up --build`, `docker compose logs -f backend`, `docker compose down`) and wait for them to run.

@@ -4,7 +4,6 @@ import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from mangum import Mangum
 
 from app.core.logging import LogFields, configure_logging, safe_log
 from app.core.settings import get_settings
@@ -65,6 +64,3 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     return app
-
-
-handler = Mangum(create_app(), lifespan="off")
