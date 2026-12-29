@@ -113,11 +113,11 @@ Within a session, the same value gets the same token, so the model can follow wh
 
 ## Security, erasure and failures
 
-**Encryption.** Each user gets a data key from KMS. Token mappings are encrypted with it, and only the wrapped key is stored.
+**Encryption.** Each user gets a data key from KMS. Token mappings are encrypted with it, and only the wrapped key is stored. Each ciphertext is bound to its row through AES-GCM associated data `"{user_hash}:{session_id}:{token}"`, so a row copied to another key or token fails to decrypt. The `value_hash` attribute used for idempotent writes is an HMAC-SHA256 keyed by an HKDF-derived subkey of that user's data key, so destroying the wrapped key also makes the hash unverifiable.
 
 **Erasure**
 
-1. Delete the user’s wrapped key. Their token mappings become unreadable.
+1. Delete the user’s wrapped key. Their token mappings become unreadable and their `value_hash` entries become unverifiable.
 2. Delete their mappings and consent records.
 3. Record the erasure and return a receipt: what was destroyed, what is retained and why.
 

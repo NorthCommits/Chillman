@@ -182,13 +182,13 @@ An app_id belongs to one owner. The first `create` call for an app claims `APP#{
 **Consumes:** `TokenMapping`, `Settings`.
 
 **Produces:**
-- `Vault.save(user_hash: str, session_id: str, mappings: list[TokenMapping]) -> None`, raising `TokenConflictError` if a token exists with another value
-- `Vault.load(user_hash: str, session_id: str) -> list[TokenMapping]`
+- `Vault.save(user_hash: str, session_id: str, mappings: list[TokenMapping]) -> None`, raising `TokenConflictError` if a token exists with another value, and `InvalidSessionIdError` if `session_id` contains `#`
+- `Vault.load(user_hash: str, session_id: str) -> list[TokenMapping]`, also raising `InvalidSessionIdError` for a `#`-containing session id
 - `Vault.destroy_user(user_hash: str) -> DestroyedCounts` with `data_keys: int`, `token_mappings: int`
 - `ArchiveRecord(BaseModel)`: `request_id: str`, `app_id: str`, `user_hash: str`, `created_at: datetime`, `messages: list[ArchivedMessage]` where `ArchivedMessage` has `role: str`, `content: str`
 - `ArchiveWriter.write(record: ArchiveRecord) -> None`
 
-The vault wraps one data key per user with `chilman_kms_key_id` (conditional put, so two first requests share one key) and encrypts values with AES-GCM. The archive takes a fresh data key per object from `chilman_archive_kms_key_id` and never decrypts.
+The vault wraps one data key per user with `chilman_kms_key_id` (conditional put, so two first requests share one key) and encrypts values with AES-GCM, with `"{user_hash}:{session_id}:{token}"` as associated data so a ciphertext copied to another row will not decrypt. The `value_hash` attribute used for the idempotency check is an HMAC-SHA256 keyed by an HKDF-derived subkey of the user's data key, so destroying the wrapped key also makes the hash unverifiable. The archive takes a fresh data key per object from `chilman_archive_kms_key_id` and never decrypts.
 
 - [ ] **Step 1:** Write failing tests: save then load round-trips; no table item contains the raw value; after `destroy_user` the key item and mappings are gone and `load` returns `[]`; saving `<PAN_1>` with a second value raises `TokenConflictError`; the archived S3 object does not contain the raw value.
 - [ ] **Step 2:** Run `uv run pytest tests/test_vault.py tests/test_archive.py -v`. Expected: FAIL.
@@ -226,7 +226,7 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 - Routes and headers exactly as in the spec's API section, except the playground, `/console` and `/agent` routes (later plans); the response is OpenAI `chat.completion` plus `chilman: {masked_counts, unknown_tokens}`
 - `ErasureReceipt(BaseModel)`: `request_id`, `user_ref`, `erased_at`, `destroyed: dict[str, int]`, `retained: list[RetainedItem]` (`what`, `reason`, `until`)
 
-Pipeline order: consent, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. The pipeline computes `reserved = find_tokens(user_text)` once and passes the same set to `tokenise` and then to `restore`, so user-typed tokens are protected on the way out as well as on the way in. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. `session_id` defaults to the request id.
+Pipeline order: consent, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. The pipeline computes `reserved = find_tokens(user_text)` once and passes the same set to `tokenise` and then to `restore`, so user-typed tokens are protected on the way out as well as on the way in. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. `session_id` defaults to the request id; the API validates it against `^[a-zA-Z0-9_\-]{1,64}$` (no `#`) before it reaches the vault, so the vault's `InvalidSessionIdError` is only a defence in depth.
 
 - [ ] **Step 1:** Write failing tests using a fake model that records what it receives.
 
