@@ -100,3 +100,18 @@ def test_email_and_upi_strip_trailing_punctuation(text, expected_type, expected_
     [detection] = RuleDetector().detect(text)
     assert detection.identifier_type == expected_type
     assert text[detection.start:detection.end] == expected_value
+
+
+@pytest.mark.parametrize("text, expected_value", [
+    ("my id is 2341-2341-2346", "2341-2341-2346"),
+    ("my id is २३४१-२३४१-२३४६", "२३४१-२३४१-२३४६"),
+])
+def test_aadhaar_verhoeff_without_context_word(text, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == "AADHAAR"
+    assert text[detection.start:detection.end] == expected_value
+
+
+def test_phone_rejects_after_side_digit_run():
+    for detection in RuleDetector().detect("call 987654321012345"):
+        assert detection.identifier_type != "PHONE"

@@ -26,7 +26,9 @@ _PERMUTATION = (
 
 
 def is_valid_aadhaar(digits: str) -> bool:
-    cleaned = "".join(character for character in digits if not character.isspace())
+    cleaned = "".join(
+        character for character in digits if not character.isspace() and character != "-"
+    )
     if len(cleaned) != 12:
         return False
     try:
