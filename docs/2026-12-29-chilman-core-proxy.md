@@ -166,7 +166,9 @@ On top of the base cases, `tests/test_rules.py` covers the tightened rules: phon
 - `KeyStore.create(app_id, owner_id, requests_per_minute) -> str`, `authenticate(api_key: str) -> KeyRecord | None`, `consume_quota(record: KeyRecord) -> bool`
 - `ConsentStore.grant(user_hash, purpose)`, `withdraw(user_hash, purpose)`, `is_granted(user_hash, purpose) -> bool`, `delete_user(user_hash) -> int`
 
-Keys follow the spec data model: `KEY#{hash}`/`META`, `DEV#{owner}`/`APP#{app}`, `USER#{u}`/`CONSENT#{purpose}`. Only key hashes are stored.
+Keys follow the spec data model: `KEY#{hash}`/`META`, `DEV#{owner}`/`APP#{app}`, `APP#{app_id}`/`OWNER`, `USER#{u}`/`CONSENT#{purpose}`. Only key hashes are stored.
+
+An app_id belongs to one owner. The first `create` call for an app claims `APP#{app_id}`/`OWNER` with a conditional write; a second owner trying the same app_id is refused and no key is minted. `create` also rejects any `app_id` that does not match `^[a-z0-9-]{1,64}$` and any `requests_per_minute` below 1.
 
 - [ ] **Step 1:** Write failing tests: a created key authenticates and its plaintext appears in no table item; a wrong key returns `None`; the third call with `requests_per_minute=2` returns `False`; grant then `is_granted` is `True`; after withdraw it is `False`; the same user id in two apps gives two hashes.
 - [ ] **Step 2:** Run `uv run pytest tests/test_keys.py tests/test_consent.py -v`. Expected: FAIL.
@@ -249,7 +251,7 @@ Also assert: each failure code in Global Constraints; detector, vault and archiv
 
 **Produces:** a deployed HTTP API and its URL.
 
-Stack: both tables (point-in-time recovery off on the keys table), the user-and-time index, two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum, HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
+Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index, two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum, HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
 
 The hash secret lives in SSM Parameter Store as a SecureString, created once by CLI. On Lambda, settings read it using a parameter name in `CHILMAN_HASH_SECRET_PARAMETER`. Add this key to the standards table.
 
