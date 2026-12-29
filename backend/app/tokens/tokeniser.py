@@ -14,6 +14,12 @@ class TokenMapping(BaseModel):
     identifier_type: IdentifierType
     value: str
 
+    def __repr__(self) -> str:
+        return (
+            f"TokenMapping(token={self.token!r}, "
+            f"identifier_type={self.identifier_type!r}, value=<redacted>)"
+        )
+
 
 class RestoreResult(BaseModel):
     text: str

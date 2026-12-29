@@ -86,6 +86,8 @@ def aws(settings: Settings, monkeypatch: pytest.MonkeyPatch):
         kms = session.client("kms")
         user_key = kms.create_key(Description="chilman user data keys")["KeyMetadata"]["KeyId"]
         archive_key = kms.create_key(Description="chilman archive key")["KeyMetadata"]["KeyId"]
+        kms.create_alias(AliasName="alias/chilman-user-test", TargetKeyId=user_key)
+        kms.create_alias(AliasName="alias/chilman-archive-test", TargetKeyId=archive_key)
 
         s3 = session.client("s3")
         s3.create_bucket(
