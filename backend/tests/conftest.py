@@ -16,6 +16,19 @@ ARCHIVE_BUCKET = "chilman-archive-test"
 TEST_REGION = "ap-south-1"
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _default_test_env() -> None:
+    os.environ.setdefault("AWS_REGION", TEST_REGION)
+    os.environ.setdefault("CHILMAN_MODEL_ID", "openai.gpt-oss-20b-1:0")
+    os.environ.setdefault("CHILMAN_MAIN_TABLE", MAIN_TABLE)
+    os.environ.setdefault("CHILMAN_KEYS_TABLE", KEYS_TABLE)
+    os.environ.setdefault("CHILMAN_HASH_SECRET", "x" * 64)
+    os.environ.setdefault("CHILMAN_LOG_FILE", "")
+    os.environ.setdefault("CHILMAN_KMS_KEY_ID", "arn:aws:kms:ap-south-1:000000000000:key/test")
+    os.environ.setdefault("CHILMAN_ARCHIVE_KMS_KEY_ID", "arn:aws:kms:ap-south-1:000000000000:key/test")
+    os.environ.setdefault("CHILMAN_ARCHIVE_BUCKET", ARCHIVE_BUCKET)
+
+
 @dataclass
 class AwsFixture:
     session: boto3.Session
@@ -28,18 +41,6 @@ class AwsFixture:
 
 @pytest.fixture
 def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
-    for key in (
-        "AWS_PROFILE",
-        "AWS_REGION",
-        "CHILMAN_MODEL_ID",
-        "CHILMAN_MAIN_TABLE",
-        "CHILMAN_KEYS_TABLE",
-        "CHILMAN_HASH_SECRET",
-        "CHILMAN_KMS_KEY_ID",
-        "CHILMAN_ARCHIVE_KMS_KEY_ID",
-        "CHILMAN_ARCHIVE_BUCKET",
-    ):
-        monkeypatch.delenv(key, raising=False)
     get_settings.cache_clear()
     return Settings(
         aws_profile=None,

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     chilman_kms_key_id: str
     chilman_archive_kms_key_id: str
     chilman_archive_bucket: str
+    chilman_log_file: str = ""
 
 
 @lru_cache

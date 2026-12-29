@@ -12,6 +12,7 @@ These rules apply to all code in this repository.
 | `CHILMAN_MAIN_TABLE` | `chilman-main` |
 | `CHILMAN_KEYS_TABLE` | `chilman-keys` |
 | `CHILMAN_HASH_SECRET` | Secret, from `openssl rand -hex 32` |
+| `CHILMAN_LOG_FILE` | Absolute path to a rotating JSON-line log file. Empty disables file logging. Lambda keeps it empty and relies on CloudWatch. |
 | `CHILMAN_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |
@@ -97,3 +98,7 @@ Do one task at a time, in this order:
 4. Write a summary: what was built, what failed and why, how it was fixed, the final test results and anything still open.
 5. Open a pull request from `develop` to `main` with `gh pr create`, using the summary as its description.
 6. Stop. The project owner reviews and merges. Start the next task only after the pull request is merged.
+
+## 14. Containers
+
+Claude never starts or stops Docker containers, with `docker`, `docker compose`, `podman`, or any other runtime. When a task needs containers, write the exact commands the owner should run (for example `docker compose up --build`, `docker compose logs -f backend`, `docker compose down`) and wait for them to run.

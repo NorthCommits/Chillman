@@ -60,7 +60,8 @@ Routes stay thin. The pipeline depends on small interfaces, so detectors, storag
 ```text
 backend/
   app/
-    main.py          proxy and management API (Mangum)
+    main.py          proxy and management API, FastAPI app factory
+    lambda_handler.py  Mangum entry point for the Lambda runtime
     agent_main.py    console agent entry point (AG-UI)
     api/             routes, request and response models, auth
     core/            pipeline, settings, errors
@@ -125,7 +126,7 @@ Do not cache data keys between requests, or an erased key could stay usable in a
 
 **Sealed archive.** The request path writes a copy to S3 as it goes, so erasure never needs to read it. The app role may add objects and ask KMS for a data key, but may not read or decrypt. A separate role reads. Objects expire after the one-year period ends.
 
-**Logs.** Application logs carry request ids, types, counts and timings only. Validation errors must not echo request bodies. A test sends known identifiers and searches the logs for them.
+**Logs.** Logs are JSON, one record per line, keys `time, level, event, request_id, app_id, route, status, duration_ms, masked_type_counts`. `None` fields are omitted. The ONLY emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields so there is no free-text slot. Records go to stdout (Lambda streams to CloudWatch) and, when `CHILMAN_LOG_FILE` is set, also to a rotating file at that path. Never log message content, identifiers, token mappings, `model_dump()` output of any model that holds a mapping, API keys, or exception messages that carry input. A test sends a known identifier through the pipeline and searches the output for it.
 
 **Limits.** API keys are stored as hashes. API Gateway throttles the whole API, and the app applies per-key limits. The playground gets tighter limits and an input cap.
 
