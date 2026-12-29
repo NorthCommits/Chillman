@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from app.api.schemas import BlockReason
 from app.audit.events import Event, EventStore, Outcome
 from app.detect.types import IdentifierType
 
@@ -32,7 +33,7 @@ def test_round_trip(aws) -> None:
 def test_blocked_reason_round_trip_and_keys(aws) -> None:
     store = EventStore(aws.session, aws.main_table)
     event = make_event("r1", "user-a", 0).model_copy(
-        update={"outcome": Outcome.BLOCKED, "block_reason": "no_consent"}
+        update={"outcome": Outcome.BLOCKED, "block_reason": BlockReason.NO_CONSENT}
     )
     store.write(event)
     assert store.for_user("user-a") == [event]

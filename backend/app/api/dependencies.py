@@ -1,11 +1,16 @@
 import re
-import uuid
 from typing import Annotated
 
 import boto3
 from fastapi import Depends, Header, Request
 
-from app.api.schemas import REF_PATTERN, ChatRequest, RequestContext
+from app.api.schemas import (
+    MAX_TOTAL_CONTENT,
+    SESSION_PURPOSE_PATTERN,
+    USER_REF_PATTERN,
+    ChatRequest,
+    RequestContext,
+)
 from app.apps.keys import KeyRecord, KeyStore
 from app.archive.writer import ArchiveWriter
 from app.audit.events import EventStore
@@ -19,7 +24,8 @@ from app.detect.rules import RuleDetector
 from app.llm.client import BedrockModelClient, ModelClient
 from app.vault.vault import Vault
 
-_REF = re.compile(REF_PATTERN)
+_SESSION_OR_PURPOSE = re.compile(SESSION_PURPOSE_PATTERN)
+_USER = re.compile(USER_REF_PATTERN)
 
 
 def get_aws_session(settings: Settings = Depends(get_settings)) -> boto3.Session:
@@ -84,6 +90,7 @@ def get_pipeline(
     archive: ArchiveWriter = Depends(get_archive_writer),
     events: EventStore = Depends(get_event_store),
     model: ModelClient = Depends(get_model_client),
+    keys: KeyStore = Depends(get_key_store),
 ) -> ChatPipeline:
     return ChatPipeline(
         detector=detector_dep,
@@ -92,26 +99,32 @@ def get_pipeline(
         archive=archive,
         events=events,
         model=model,
+        keys=keys,
     )
 
 
-def _check_ref(value: str, reason: str) -> None:
-    if not _REF.fullmatch(value):
-        raise ChilmanError(status_code=422, reason=reason)
+def _check(pattern: re.Pattern[str], value: str) -> None:
+    if not pattern.fullmatch(value):
+        raise ChilmanError(status_code=422, reason="bad_request")
+
+
+def _parse_bearer(authorization: str | None) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise ChilmanError(status_code=401, reason="bad_key")
+    token = authorization[len("Bearer ") :].strip()
+    if not token:
+        raise ChilmanError(status_code=401, reason="bad_key")
+    return token
 
 
 def authenticate(
-    request: Request,
-    x_chilman_api_key: Annotated[str | None, Header()] = None,
+    authorization: Annotated[str | None, Header()] = None,
     keys: KeyStore = Depends(get_key_store),
 ) -> KeyRecord:
-    if not x_chilman_api_key:
-        raise ChilmanError(status_code=401, reason="bad_key")
-    record = keys.authenticate(x_chilman_api_key)
+    token = _parse_bearer(authorization)
+    record = keys.authenticate(token)
     if record is None:
         raise ChilmanError(status_code=401, reason="bad_key")
-    if not keys.consume_quota(record):
-        raise ChilmanError(status_code=429, reason="rate_limited")
     return record
 
 
@@ -121,18 +134,17 @@ def build_chat_context(
     key: KeyRecord = Depends(authenticate),
     x_chilman_purpose: Annotated[str | None, Header()] = None,
     x_chilman_user: Annotated[str | None, Header()] = None,
+    x_chilman_session: Annotated[str | None, Header()] = None,
     settings: Settings = Depends(get_settings),
 ) -> RequestContext:
-    if not x_chilman_purpose:
+    if not x_chilman_purpose or not x_chilman_user:
         raise ChilmanError(status_code=422, reason="bad_request")
-    if not x_chilman_user:
-        raise ChilmanError(status_code=422, reason="bad_request")
-    _check_ref(x_chilman_purpose, "bad_request")
-    _check_ref(x_chilman_user, "bad_request")
-    session_id = body.session_id or getattr(request.state, "request_id", uuid.uuid4().hex[:16])
-    _check_ref(session_id, "bad_request")
+    _check(_SESSION_OR_PURPOSE, x_chilman_purpose)
+    _check(_USER, x_chilman_user)
+    session_id = x_chilman_session or request.state.request_id
+    _check(_SESSION_OR_PURPOSE, session_id)
     total = sum(len(message.content) for message in body.messages)
-    if total > 20_000:
+    if total > MAX_TOTAL_CONTENT:
         raise ChilmanError(status_code=422, reason="bad_request")
     return RequestContext(
         request_id=request.state.request_id,
@@ -150,12 +162,31 @@ def build_user_context(
     key: KeyRecord = Depends(authenticate),
     settings: Settings = Depends(get_settings),
 ) -> RequestContext:
-    _check_ref(user_ref, "bad_request")
+    _check(_USER, user_ref)
     return RequestContext(
         request_id=request.state.request_id,
         app_id=key.app_id,
         user_hash=hash_user(settings.chilman_hash_secret, key.app_id, user_ref),
         user_ref=user_ref,
         purpose="erasure",
+        session_id=request.state.request_id,
+    )
+
+
+def build_consent_context(
+    request: Request,
+    user_ref: str,
+    purpose: str,
+    key: KeyRecord = Depends(authenticate),
+    settings: Settings = Depends(get_settings),
+) -> RequestContext:
+    _check(_USER, user_ref)
+    _check(_SESSION_OR_PURPOSE, purpose)
+    return RequestContext(
+        request_id=request.state.request_id,
+        app_id=key.app_id,
+        user_hash=hash_user(settings.chilman_hash_secret, key.app_id, user_ref),
+        user_ref=user_ref,
+        purpose=purpose,
         session_id=request.state.request_id,
     )

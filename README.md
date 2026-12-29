@@ -5,19 +5,24 @@ COMING SOON
 The proxy exposes:
 
 - `GET /v1/health` — liveness probe.
-- `POST /v1/chat/completions` — OpenAI-shaped masked chat. Headers: `X-Chilman-Api-Key`, `X-Chilman-Purpose`, `X-Chilman-User`. Body: `{messages, max_tokens?, model?, session_id?, stream: false}`. Response adds `chilman.masked_counts` and `chilman.unknown_tokens`.
-- `DELETE /v1/users/{user_ref}` — erase live data for a user. Returns an `ErasureReceipt` naming the sealed archive under `retained` (legal_hold_1y, kept for 365 days).
+- `POST /v1/chat/completions` — OpenAI-shaped masked chat. Headers: `Authorization: Bearer <key>`, `X-Chilman-Purpose`, `X-Chilman-User`, optional `X-Chilman-Session`. Body: `{messages, max_tokens?, model?, stream: false}`. Response adds `chilman.masked_counts` and `chilman.unknown_tokens`.
+- `PUT /v1/users/{user_ref}/consents/{purpose}` — grant consent (204).
+- `DELETE /v1/users/{user_ref}/consents/{purpose}` — withdraw consent (204).
+- `GET /v1/users/{user_ref}/events` — list a user's events, scoped to the key's app.
+- `DELETE /v1/users/{user_ref}` — erase live data. Returns an `ErasureReceipt` naming the sealed archive (legal_hold_1y, kept for 365 days) and the events (audit_trail) under `retained`.
 
-Failure codes: 401 bad key, 403 no consent, 422 bad request (bounded body, never echoes input), 429 rate limit, 502 model error, 503 detection/vault/archive failure (nothing sent to the model), 504 model timeout.
+All routes authenticate with `Authorization: Bearer <api_key>`.
 
-`X-Chilman-Purpose`, `X-Chilman-User`, `user_ref` and `session_id` must match `^[a-z0-9-]{1,64}$`.
+Failure codes: 401 bad key, 403 no consent, 422 bad request (bounded body, never echoes input), 429 rate limit, 502 model error or restore failure after the model call, 503 detection, vault, archive or consent failure (nothing sent to the model), 504 model timeout.
+
+`X-Chilman-Purpose`, `X-Chilman-Session` and the `{purpose}` path parameter match `^[a-z0-9-]{1,64}$`. `X-Chilman-User` and the `{user_ref}` path parameter accept letters, digits, `_`, `-` and `.`, up to 128 characters.
 
 ## Log format
 
 One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) the rotating file. Example:
 
 ```
-2026-12-29 13:13:17 UTC  INFO   request_completed  route=/v1/health status=200 duration=1ms request_id=084dfcc77d4b4f03
+2026-12-29 13:51:25 UTC  INFO    request_completed  route=/v1/chat/completions status=200 duration=30ms request_id=084dfcc77d4b4f03
 ```
 
 Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys, and model-dump output are never logged.

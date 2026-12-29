@@ -6,6 +6,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
+from app.api.schemas import BlockReason
 from app.detect.types import IdentifierType
 
 USER_TIME_INDEX = "user-time-index"
@@ -17,6 +18,7 @@ class Outcome(StrEnum):
     COMPLETED = "completed"
     BLOCKED = "blocked"
     FAILED = "failed"
+    ERASED = "erased"
 
 
 class Event(BaseModel):
@@ -28,7 +30,7 @@ class Event(BaseModel):
     purpose: str
     created_at: AwareDatetime
     outcome: Outcome
-    block_reason: str | None
+    block_reason: BlockReason | None
     type_counts: dict[IdentifierType, int]
     latency_ms: int
     input_tokens: int

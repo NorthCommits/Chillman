@@ -187,7 +187,7 @@ def consented_access(settings: Settings, aws: AwsFixture) -> ConsentedAccess:
     consent = ConsentStore(session=aws.session, table_name=settings.chilman_main_table)
     consent.grant(user_hash, "support")
     headers = {
-        "X-Chilman-Api-Key": api_key,
+        "Authorization": f"Bearer {api_key}",
         "X-Chilman-Purpose": "support",
         "X-Chilman-User": user_ref,
     }

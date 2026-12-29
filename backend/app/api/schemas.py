@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.llm.client import ChatMessage
 
-REF_PATTERN = r"^[a-z0-9-]{1,64}$"
+SESSION_PURPOSE_PATTERN = r"^[a-z0-9-]{1,64}$"
+USER_REF_PATTERN = r"^[A-Za-z0-9_.-]{1,128}$"
 MAX_TOTAL_CONTENT = 20_000
 MAX_OUTPUT_TOKENS = 1024
 
@@ -17,9 +18,12 @@ class BlockReason(StrEnum):
     DETECTION_FAILED = "detection_failed"
     VAULT_FAILED = "vault_failed"
     ARCHIVE_FAILED = "archive_failed"
+    CONSENT_FAILED = "consent_failed"
+    EVENT_WRITE_FAILED = "event_write_failed"
     MODEL_ERROR = "model_error"
     MODEL_TIMEOUT = "model_timeout"
     EMPTY_MODEL_OUTPUT = "empty_model_output"
+    RESTORE_FAILED = "restore_failed"
 
 
 class ChatRequest(BaseModel):
@@ -29,7 +33,6 @@ class ChatRequest(BaseModel):
     model: str | None = None
     max_tokens: int = Field(default=512, ge=1, le=MAX_OUTPUT_TOKENS)
     stream: Literal[False] = False
-    session_id: str | None = None
 
 
 class RequestContext(BaseModel):
@@ -80,7 +83,7 @@ class RetainedItem(BaseModel):
 
     what: str
     reason: str
-    until: datetime
+    until: datetime | None = None
 
 
 class ErasureReceipt(BaseModel):
@@ -91,3 +94,21 @@ class ErasureReceipt(BaseModel):
     erased_at: datetime
     destroyed: dict[str, int]
     retained: list[RetainedItem]
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str
+    purpose: str
+    created_at: datetime
+    outcome: str
+    block_reason: str | None
+    type_counts: dict[str, int]
+    latency_ms: int
+    input_tokens: int
+    output_tokens: int
+
+
+class EventList(BaseModel):
+    events: list[EventOut]

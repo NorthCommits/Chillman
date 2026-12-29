@@ -1,12 +1,15 @@
+import logging
 from datetime import UTC, datetime
 
 from pydantic import BaseModel, ConfigDict
 
 from app.api.schemas import BlockReason, ChatRequest, RequestContext
+from app.apps.keys import KeyRecord, KeyStore
 from app.archive.writer import ArchivedMessage, ArchiveRecord, ArchiveWriter
 from app.audit.events import Event, EventStore, Outcome
 from app.consent.store import ConsentStore
 from app.core.errors import ChilmanError, ModelFailedError, ModelTimeoutError
+from app.core.logging import LogFields, safe_log
 from app.detect.types import Detector, IdentifierType
 from app.llm.client import ChatMessage, ModelClient
 from app.tokens.tokeniser import (
@@ -16,6 +19,8 @@ from app.tokens.tokeniser import (
     tokenise,
 )
 from app.vault.vault import TokenConflictError, Vault
+
+_logger = logging.getLogger("chilman.pipeline")
 
 
 class ChatResult(BaseModel):
@@ -62,6 +67,7 @@ class ChatPipeline:
         archive: ArchiveWriter,
         events: EventStore,
         model: ModelClient,
+        keys: KeyStore,
     ) -> None:
         self._detector = detector
         self._vault = vault
@@ -69,20 +75,35 @@ class ChatPipeline:
         self._archive = archive
         self._events = events
         self._model = model
+        self._keys = keys
 
-    def run(self, context: RequestContext, request: ChatRequest) -> ChatResult:
+    def run(self, context: RequestContext, key: KeyRecord, request: ChatRequest) -> ChatResult:
         started = datetime.now(UTC)
-        if not self._consent.is_granted(context.user_hash, context.purpose):
-            self._write_event(context, started, Outcome.BLOCKED, BlockReason.NO_CONSENT, {}, 0, 0)
+
+        if not self._keys.consume_quota(key):
+            self._write_event(
+                context, started, Outcome.BLOCKED, BlockReason.RATE_LIMITED, {}, 0, 0
+            )
+            raise PipelineBlocked(429, "rate_limited")
+
+        try:
+            granted = self._consent.is_granted(context.user_hash, context.purpose)
+        except Exception:
+            self._write_event(
+                context, started, Outcome.FAILED, BlockReason.CONSENT_FAILED, {}, 0, 0
+            )
+            raise PipelineBlocked(503, "consent_failed") from None
+        if not granted:
+            self._write_event(
+                context, started, Outcome.BLOCKED, BlockReason.NO_CONSENT, {}, 0, 0
+            )
             raise PipelineBlocked(403, "no_consent")
 
-        reserved = self._collect_reserved(context, request)
+        reserved = self._collect_reserved(request)
 
         try:
             session = TokenSession(existing=self._vault.load(context.user_hash, context.session_id))
             masked, counts = _mask_messages(request.messages, self._detector, session, reserved)
-        except ChilmanError:
-            raise
         except Exception:
             self._write_event(
                 context, started, Outcome.FAILED, BlockReason.DETECTION_FAILED, {}, 0, 0
@@ -154,14 +175,26 @@ class ChatPipeline:
             )
             raise
         except ModelFailedError as error:
-            reason = BlockReason.EMPTY_MODEL_OUTPUT if error.reason == "empty_output" else BlockReason.MODEL_ERROR
+            reason = (
+                BlockReason.EMPTY_MODEL_OUTPUT
+                if error.reason == "empty_output"
+                else BlockReason.MODEL_ERROR
+            )
             self._write_event(
                 context, started, Outcome.FAILED, reason, _count_types(counts), 0, 0,
             )
             raise
 
-        stored = self._vault.load(context.user_hash, context.session_id)
-        restored = restore(reply.text, stored, reserved)
+        try:
+            stored = self._vault.load(context.user_hash, context.session_id)
+            restored = restore(reply.text, stored, reserved)
+        except Exception:
+            self._write_event(
+                context, started, Outcome.FAILED, BlockReason.RESTORE_FAILED,
+                _count_types(counts), reply.input_tokens, reply.output_tokens,
+            )
+            raise PipelineBlocked(502, "restore_failed") from None
+
         self._write_event(
             context, started, Outcome.COMPLETED, None, _count_types(counts),
             reply.input_tokens, reply.output_tokens,
@@ -174,12 +207,14 @@ class ChatPipeline:
             output_tokens=reply.output_tokens,
         )
 
-    def _collect_reserved(self, context: RequestContext, request: ChatRequest) -> set[str]:
+    def record_erasure(self, context: RequestContext) -> None:
+        started = datetime.now(UTC)
+        self._write_event(context, started, Outcome.ERASED, None, {}, 0, 0)
+
+    def _collect_reserved(self, request: ChatRequest) -> set[str]:
         reserved: set[str] = set()
         for message in request.messages:
             reserved |= find_tokens(message.content)
-        for mapping in self._vault.load(context.user_hash, context.session_id):
-            reserved.add(mapping.token)
         return reserved
 
     def _write_event(
@@ -202,12 +237,17 @@ class ChatPipeline:
                     purpose=context.purpose,
                     created_at=started,
                     outcome=outcome,
-                    block_reason=block_reason.value if block_reason else None,
+                    block_reason=block_reason,
                     type_counts={IdentifierType(name): count for name, count in type_counts.items()},
                     latency_ms=latency_ms,
                     input_tokens=input_tokens,
                     output_tokens=output_tokens,
                 )
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            safe_log(
+                _logger,
+                logging.ERROR,
+                "event_write_failed",
+                LogFields(request_id=context.request_id, exception_class=type(exc).__name__),
+            )
