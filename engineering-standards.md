@@ -59,6 +59,7 @@ These rules apply to all code in this repository.
 - When a new decision is made or approved by the project owner, update `docs/PRD.md`, `docs/technical-design.md` and `README.md` as affected, in the same change.
 - Documents must never be stale. If code and documents disagree, say so and resolve it.
 - Do not record a proposal as a decision until the owner approves it.
+- Write pull request descriptions and specs in plain, human English: short sentences, concrete nouns, the reason before the detail. No AI-assistant phrasing ("I've gone ahead and ...", "comprehensive solution", "robust"), no emojis, no bullet soup, no restating the diff line-by-line. Name what changed, why it changed and what a reviewer should look at. If a point needs no sentence, cut it.
 
 ## 9. Libraries
 
