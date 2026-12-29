@@ -107,6 +107,7 @@ Chat calls carry `Authorization: Bearer <key>`, `X-Chilman-User`, `X-Chilman-Pur
 | `chilman-main` | `APP#{app}` / `EVENT#{time}#{request}` | Hashed user, types and counts, outcome, block reason, latency; no values. An index on user and time serves one user’s history |
 | `chilman-keys` | `USER#{u}` | Wrapped data key; point-in-time recovery off |
 | chilman-main | DEV#{sub} / APP#{app} | Which developer owns which app |
+| `chilman-main` | `APP#{app_id}` / `OWNER` | Owner id and timestamps. An app_id belongs to one owner; claimed with a conditional write at first key creation |
 
 Within a session, the same value gets the same token, so the model can follow who is who across turns.
 
