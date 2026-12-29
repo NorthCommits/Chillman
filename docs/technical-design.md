@@ -105,7 +105,8 @@ Chat calls carry `Authorization: Bearer <key>`, `X-Chilman-User`, `X-Chilman-Pur
 | `chilman-main` | `KEY#{hash}` / `META` | App id and limits for an API key |
 | `chilman-main` | `USER#{u}` / `CONSENT#{purpose}` | State and timestamps |
 | `chilman-main` | `USER#{u}` / `SESSION#{s}#TOKEN#{t}` | Encrypted original value |
-| `chilman-main` | `APP#{app}` / `EVENT#{time}#{request}` | Hashed user, types and counts, outcome, block reason, latency; no values. An index on user and time serves one user’s history |
+| `chilman-main` | `APP#{app}` / `EVENT#{time}#{request}` | Hashed user, types and counts, purpose, outcome, block reason, latency, model token counts; no values. `{time}` is UTC, fixed width, ending in `Z` |
+| `chilman-main` index `user-time-index` | `gsi_pk` = `USER#{u}` / `gsi_sk` = `TIME#{time}#{request}` | All event attributes, for one user’s history, oldest first. Index reads are eventually consistent |
 | `chilman-keys` | `USER#{u}` | Wrapped data key; point-in-time recovery off |
 | chilman-main | DEV#{sub} / APP#{app} | Which developer owns which app |
 | `chilman-main` | `APP#{app_id}` / `OWNER` | Owner id and timestamps. An app_id belongs to one owner; claimed with a conditional write at first key creation |
@@ -130,7 +131,7 @@ Do not cache data keys between requests, or an erased key could stay usable in a
 
 **Limits.** API keys are stored as hashes. API Gateway throttles the whole API, and the app applies per-key limits. The playground gets tighter limits and an input cap.
 
-**Timeout.** An HTTP API waits at most 30 seconds ([AWS](https://docs.aws.amazon.com/lambda/latest/dg/lambda-services.html)), so model output must be capped to fit. Streaming and long replies would need a different front door.
+**Timeout.** An HTTP API waits at most 30 seconds ([AWS](https://docs.aws.amazon.com/lambda/latest/dg/lambda-services.html)), so model output must be capped to fit. The Bedrock client uses a 2 second connect timeout, a 25 second read timeout and one attempt with no retries. A retry would not fit; adding one means shortening the read timeout. Throttling and service-unavailable errors are reported as 504. Model errors carry only a status and a reason, never AWS error text. Streaming and long replies would need a different front door.
 
 ## Console and generative UI
 
