@@ -7,3 +7,4 @@ cdk.out/
 .ruff_cache/
 node_modules/
 .DS_Store
+.chilman-logs/

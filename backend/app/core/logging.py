@@ -1,5 +1,6 @@
-"""Structured JSON logging. safe_log is the only emission path: never call logger.info/warning/error
-with a raw string that may carry caller input (bodies, identifiers, mappings, exception text)."""
+# safe_log is the only emission path; LogFields has no free-text slot so caller input
+# (bodies, identifiers, mappings, exception messages) cannot reach a log field. exception_class
+# is a bounded set of type names, never user input.
 
 import json
 import logging
@@ -12,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 from app.core.settings import Settings
 
 _PAYLOAD_ATTR = "chilman_payload"
+_ROUTED_LOGGERS = ("uvicorn", "uvicorn.access", "uvicorn.error", "fastapi")
 
 
 class LogFields(BaseModel):
@@ -23,6 +25,7 @@ class LogFields(BaseModel):
     status: int | None = None
     duration_ms: int | None = None
     masked_type_counts: dict[str, int] | None = None
+    exception_class: str | None = None
 
 
 class _JsonFormatter(logging.Formatter):
@@ -37,21 +40,37 @@ class _JsonFormatter(logging.Formatter):
         return json.dumps(payload, separators=(",", ":"))
 
 
-def configure_logging(settings: Settings) -> None:
-    root = logging.getLogger()
-    for handler in list(root.handlers):
-        root.removeHandler(handler)
+def _build_handlers(settings: Settings) -> list[logging.Handler]:
     formatter = _JsonFormatter()
+    handlers: list[logging.Handler] = []
     stream = logging.StreamHandler(sys.stdout)
     stream.setFormatter(formatter)
-    root.addHandler(stream)
+    handlers.append(stream)
     if settings.chilman_log_file:
         rotating = RotatingFileHandler(
             settings.chilman_log_file, maxBytes=10_000_000, backupCount=5
         )
         rotating.setFormatter(formatter)
-        root.addHandler(rotating)
+        handlers.append(rotating)
+    return handlers
+
+
+def _attach(logger: logging.Logger, handlers: list[logging.Handler], propagate: bool) -> None:
+    for existing in list(logger.handlers):
+        logger.removeHandler(existing)
+        existing.close()
+    for handler in handlers:
+        logger.addHandler(handler)
+    logger.propagate = propagate
+
+
+def configure_logging(settings: Settings) -> None:
+    handlers = _build_handlers(settings)
+    root = logging.getLogger()
+    _attach(root, handlers, propagate=True)
     root.setLevel(logging.INFO)
+    for name in _ROUTED_LOGGERS:
+        _attach(logging.getLogger(name), handlers, propagate=False)
 
 
 def safe_log(logger: logging.Logger, level: int, event: str, fields: LogFields) -> None:
