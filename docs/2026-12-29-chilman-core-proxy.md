@@ -93,9 +93,18 @@ def test_health(client):
 - `Detector(Protocol)`: `detect(text: str) -> list[Detection]`; `RuleDetector` implements it
 - `is_valid_aadhaar(digits: str) -> bool` (Verhoeff)
 
-Rules: results are sorted and never overlap. Offsets refer to the original text, including when digits are Devanagari. A 12-digit number is Aadhaar if the checksum passes or "aadhaar"/"आधार" is nearby. A bank account (9 to 18 digits) needs a nearby word such as "account", "a/c" or "khata".
+Rules: results are sorted and never overlap. Offsets refer to the original text, including when digits are Devanagari. Over-masking is preferred to leaking.
+
+- **Aadhaar.** 12 digits with any mix of spaces and hyphens between them, including repeated separators. Accepted only if the Verhoeff checksum passes or "aadhaar"/"आधार" is within 20 characters. Must not sit inside a longer digit run (the character immediately before and after the span must not be a decimal digit in either script).
+- **Phone.** 10 digits starting 6, 7, 8 or 9, with an optional `+91`, `91` or `0` prefix and any mix of spaces and hyphens between parts. Devanagari digits are accepted. Must not sit inside a longer digit run.
+- **PAN.** Five letters, four digits, one letter, any case. The original span is stored unchanged.
+- **IFSC.** Four letters, a zero, six alphanumerics, any case. Original span unchanged.
+- **Bank account.** 9 to 18 digits, with "account", "a/c", "khata" or "खाता" within 40 characters before the number.
+- **Email vs UPI.** The address regex is matched first, then trailing `.`, `,`, `;`, `!`, `?`, `)`, `]`, `"` or `'` are stripped from the span. If the `@` suffix of the stripped span contains a dot it is EMAIL; otherwise UPI. The stored offsets do not include the trailing punctuation.
 
 - [ ] **Step 1:** Write the failing tests.
+
+The base cases cover one example per type and the order-id negative:
 
 ```python
 @pytest.mark.parametrize("text, expected_type, expected_value", [
@@ -117,6 +126,8 @@ def test_detects_identifier(text, expected_type, expected_value):
 def test_ignores_order_number():
     assert RuleDetector().detect("order id 234123412345") == []
 ```
+
+On top of the base cases, `tests/test_rules.py` covers the tightened rules: phone variants (bare, `91-` prefix, `0` prefix, `+91-`, Devanagari with and without prefix); phone rejected inside a longer digit run and when the first digit is 5; Aadhaar with hyphen and repeated-separator layouts in both scripts; Aadhaar rejected inside a longer digit run; PAN and IFSC accepted in any case with the original span preserved; bank account with a `खाता` context word and inside the widened 40-character window; email and UPI with trailing `.`, `!`, `,` and `"` stripped before classification.
 
 - [ ] **Step 2:** Run `uv run pytest tests/test_rules.py -v`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Run again. Expected: PASS.

@@ -21,3 +21,82 @@ def test_detects_identifier(text, expected_type, expected_value):
 
 def test_ignores_order_number():
     assert RuleDetector().detect("order id 234123412345") == []
+
+
+@pytest.mark.parametrize("text, expected_value", [
+    ("call 9876543210", "9876543210"),
+    ("call 91-9876543210", "91-9876543210"),
+    ("call 0 98765 43210", "0 98765 43210"),
+    ("call +91-98765-43210", "+91-98765-43210"),
+    ("call ९८७६५४३२१०", "९८७६५४३२१०"),
+    ("call +९१ ९८७६५ ४३२१०", "+९१ ९८७६५ ४३२१०"),
+])
+def test_phone_variants(text, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == "PHONE"
+    assert text[detection.start:detection.end] == expected_value
+
+
+@pytest.mark.parametrize("text", [
+    "transaction 12345987654321099",
+    "ref 598765432109",
+])
+def test_phone_rejects_inside_longer_digit_run(text):
+    for detection in RuleDetector().detect(text):
+        assert detection.identifier_type != "PHONE"
+
+
+def test_phone_rejects_5_prefix():
+    assert RuleDetector().detect("call 5876543210") == []
+
+
+@pytest.mark.parametrize("text, expected_value", [
+    ("aadhaar 2341-2341-2346", "2341-2341-2346"),
+    ("aadhaar 2341--2341  2346", "2341--2341  2346"),
+    ("आधार २३४१-२३४१-२३४६", "२३४१-२३४१-२३४६"),
+])
+def test_aadhaar_separators(text, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == "AADHAAR"
+    assert text[detection.start:detection.end] == expected_value
+
+
+def test_aadhaar_rejects_inside_longer_digit_run():
+    for detection in RuleDetector().detect("ref 23412341234612345"):
+        assert detection.identifier_type != "AADHAAR"
+
+
+@pytest.mark.parametrize("text, expected_type, expected_value", [
+    ("pan abcpe1234f", "PAN", "abcpe1234f"),
+    ("PAN AbCpE1234f", "PAN", "AbCpE1234f"),
+    ("ifsc hdfc0001234", "IFSC", "hdfc0001234"),
+    ("IFSC HdFc0001234", "IFSC", "HdFc0001234"),
+])
+def test_pan_and_ifsc_any_case(text, expected_type, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == expected_type
+    assert text[detection.start:detection.end] == expected_value
+
+
+def test_bank_account_devanagari_context():
+    [detection] = RuleDetector().detect("खाता 123456789012345")
+    assert detection.identifier_type == "BANK_ACCOUNT"
+
+
+def test_bank_account_40_char_window():
+    text = "your long account number for the vendor is 123456789012"
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == "BANK_ACCOUNT"
+    assert text[detection.start:detection.end] == "123456789012"
+
+
+@pytest.mark.parametrize("text, expected_type, expected_value", [
+    ("mail ravi@example.com.", "EMAIL", "ravi@example.com"),
+    ("mail ravi@example.com!", "EMAIL", "ravi@example.com"),
+    ("pay ravi.test@okaxis,", "UPI", "ravi.test@okaxis"),
+    ('pay "ravi.test@okaxis"', "UPI", "ravi.test@okaxis"),
+])
+def test_email_and_upi_strip_trailing_punctuation(text, expected_type, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == expected_type
+    assert text[detection.start:detection.end] == expected_value
