@@ -76,7 +76,13 @@ These rules apply to all code in this repository.
 - Add tests with every behaviour change.
 - Run the tests before reporting work as done, and report failures as they are.
 
-## 12. Git workflow
+## 12. AWS prerequisites
+
+- `openai.gpt-oss-20b-1:0` in `ap-south-1` is blocked by an account-level restriction; an AWS Support case is needed to lift it before Task 6 can call the model live.
+- Amazon Comprehend is not subscribed on this account; enable it before the plan 2 benchmark.
+- Local tests use moto only and must stay unaffected by either gap.
+
+## 13. Git workflow
 
 - Work only on the existing `develop` branch. Never create a new branch or git worktree, even if a skill or tool suggests it.
 - Never commit or push to `main`, and never merge or force-push.

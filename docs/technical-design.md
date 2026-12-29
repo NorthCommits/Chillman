@@ -209,11 +209,11 @@ The server uses Pydantic AI’s [AG-UI adapter](https://github.com/pydantic/pyda
 
 ## AWS access check (2026-12-29, `ap-south-1`)
 
-Run from the `AccountFullAccessRole` session, not the root user.
+Run from an assumed-role session, not the root user.
 
 | Check | Outcome |
 | --- | --- |
-| `aws sts get-caller-identity` | Success. `Arn: arn:aws:sts::775524235648:assumed-role/AccountFullAccessRole/246854e8-7011-7007-e5de-bf171258b5ce` (assumed role, not `:root`). |
-| `bedrock-runtime converse` on `openai.gpt-oss-20b-1:0` with one-token prompt | `ValidationException: An error occurred (ValidationException) when calling the Converse operation: Operation not allowed`. Model access must be requested in the Bedrock console before Task 6. |
+| `aws sts get-caller-identity` | Success. Caller is an assumed role, not `:root`. |
+| `bedrock-runtime converse` on `openai.gpt-oss-20b-1:0` with one-token prompt | Blocked by an account-level restriction. An AWS Support case is needed to lift it before Task 6. |
 | `comprehend detect-pii-entities --language-code en --text "test PAN ABCPE1234F"` | `SubscriptionRequiredException: The AWS Access Key Id needs a subscription for the service`. Comprehend needs enabling before the benchmark (plan 2). |
 | `bedrock list-guardrails` | Success. 0 guardrails, service reachable. |
