@@ -145,11 +145,11 @@ On top of the base cases, `tests/test_rules.py` covers the tightened rules: phon
 - `tokenise(text: str, detections: list[Detection], session: TokenSession, reserved: set[str]) -> str`
 - `find_tokens(text: str) -> set[str]`
 - `RestoreResult(BaseModel)`: `text: str`, `unknown_tokens: list[str]`
-- `restore(text: str, mappings: list[TokenMapping]) -> RestoreResult`
+- `restore(text: str, mappings: list[TokenMapping], reserved: set[str]) -> RestoreResult`
 
-`reserved` holds token-shaped strings the user typed; those numbers are never issued.
+`reserved` holds token-shaped strings the user typed. In `tokenise`, their numbers are never minted. In `restore`, their exact substrings are left untouched in the text and surfaced under `unknown_tokens`, so a user's own literal `<PAN_1>` never turns into the vault's value when the model echoes it back. Any shape in a case or spacing that is not the canonical `<TYPE_N>` — for example `<pan_1>` or `< PAN_1 >` — is also listed under `unknown_tokens` rather than replaced.
 
-- [ ] **Step 1:** Write the failing tests: the same value gets `<PAN_1>` twice; a second value gets `<PAN_2>`; with `reserved={"<PAN_1>"}` the first value gets `<PAN_2>`; `restore` returns the original text; `restore("< PAN_1 >", mappings)` leaves it unchanged and lists it in `unknown_tokens`.
+- [ ] **Step 1:** Write the failing tests: the same value gets `<PAN_1>` twice; a second value gets `<PAN_2>`; with `reserved={"<PAN_1>"}` the first value gets `<PAN_2>`; `restore` returns the original text; `restore("< PAN_1 >", mappings, reserved=set())` leaves it unchanged and lists it in `unknown_tokens`; `restore` with `reserved={"<PAN_1>"}` leaves a user-typed `<PAN_1>` as-is and lists it; a wrong-case `<pan_1>` is listed too.
 - [ ] **Step 2:** Run `uv run pytest tests/test_tokeniser.py -v`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Run again. Expected: PASS.
 - [ ] **Step 4:** Commit `feat: reversible tokens`.
@@ -224,7 +224,7 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 - Routes and headers exactly as in the spec's API section, except the playground, `/console` and `/agent` routes (later plans); the response is OpenAI `chat.completion` plus `chilman: {masked_counts, unknown_tokens}`
 - `ErasureReceipt(BaseModel)`: `request_id`, `user_ref`, `erased_at`, `destroyed: dict[str, int]`, `retained: list[RetainedItem]` (`what`, `reason`, `until`)
 
-Pipeline order: consent, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. `session_id` defaults to the request id.
+Pipeline order: consent, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. The pipeline computes `reserved = find_tokens(user_text)` once and passes the same set to `tokenise` and then to `restore`, so user-typed tokens are protected on the way out as well as on the way in. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. `session_id` defaults to the request id.
 
 - [ ] **Step 1:** Write failing tests using a fake model that records what it receives.
 
