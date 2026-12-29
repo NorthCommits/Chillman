@@ -1,0 +1,110 @@
+import os
+from dataclasses import dataclass
+
+import boto3
+import pytest
+from fastapi.testclient import TestClient
+from moto import mock_aws
+from pydantic import SecretStr
+
+from app.core.settings import Settings, get_settings
+from app.main import create_app
+
+MAIN_TABLE = "chilman-main-test"
+KEYS_TABLE = "chilman-keys-test"
+ARCHIVE_BUCKET = "chilman-archive-test"
+TEST_REGION = "ap-south-1"
+
+
+@dataclass
+class AwsFixture:
+    session: boto3.Session
+    main_table: str
+    keys_table: str
+    archive_bucket: str
+    user_key_id: str
+    archive_key_id: str
+
+
+@pytest.fixture
+def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
+    for key in (
+        "AWS_PROFILE",
+        "AWS_REGION",
+        "CHILMAN_MODEL_ID",
+        "CHILMAN_MAIN_TABLE",
+        "CHILMAN_KEYS_TABLE",
+        "CHILMAN_HASH_SECRET",
+        "CHILMAN_KMS_KEY_ID",
+        "CHILMAN_ARCHIVE_KMS_KEY_ID",
+        "CHILMAN_ARCHIVE_BUCKET",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    get_settings.cache_clear()
+    return Settings(
+        aws_profile=None,
+        aws_region=TEST_REGION,
+        chilman_model_id="openai.gpt-oss-20b-1:0",
+        chilman_main_table=MAIN_TABLE,
+        chilman_keys_table=KEYS_TABLE,
+        chilman_hash_secret=SecretStr("0" * 64),
+        chilman_kms_key_id="alias/chilman-user-test",
+        chilman_archive_kms_key_id="alias/chilman-archive-test",
+        chilman_archive_bucket=ARCHIVE_BUCKET,
+    )
+
+
+@pytest.fixture
+def aws(settings: Settings, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", TEST_REGION)
+
+    with mock_aws():
+        session = boto3.Session(region_name=TEST_REGION)
+        dynamodb = session.client("dynamodb")
+        dynamodb.create_table(
+            TableName=MAIN_TABLE,
+            AttributeDefinitions=[
+                {"AttributeName": "pk", "AttributeType": "S"},
+                {"AttributeName": "sk", "AttributeType": "S"},
+            ],
+            KeySchema=[
+                {"AttributeName": "pk", "KeyType": "HASH"},
+                {"AttributeName": "sk", "KeyType": "RANGE"},
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        dynamodb.create_table(
+            TableName=KEYS_TABLE,
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}],
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+
+        kms = session.client("kms")
+        user_key = kms.create_key(Description="chilman user data keys")["KeyMetadata"]["KeyId"]
+        archive_key = kms.create_key(Description="chilman archive key")["KeyMetadata"]["KeyId"]
+
+        s3 = session.client("s3")
+        s3.create_bucket(
+            Bucket=ARCHIVE_BUCKET,
+            CreateBucketConfiguration={"LocationConstraint": TEST_REGION},
+        )
+
+        yield AwsFixture(
+            session=session,
+            main_table=MAIN_TABLE,
+            keys_table=KEYS_TABLE,
+            archive_bucket=ARCHIVE_BUCKET,
+            user_key_id=user_key,
+            archive_key_id=archive_key,
+        )
+
+
+@pytest.fixture
+def client(settings: Settings) -> TestClient:
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: settings
+    return TestClient(app)
