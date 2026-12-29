@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - Every rule in `engineering-standards.md` applies to every task. Consult Context7 before using a library or AWS API.
-- Follow the git workflow in section 12 of the standards: `develop` only, no new branches or worktrees. Each task ends with tests passing, a commit, a push, a summary and a pull request to `main`, then stops until the owner merges. A task's `Commit` step includes all of these.
+- Follow the git workflow in section 13 of the standards: `develop` only, no new branches or worktrees. Each task ends with tests passing, a commit, a push, a summary and a pull request to `main`, then stops until the owner merges. A task's `Commit` step includes all of these.
 - Region `ap-south-1`. Model `openai.gpt-oss-20b-1:0`, read from settings.
 - Run all commands from `backend/` unless a step says otherwise.
 - Tests use synthetic data only and never call real AWS (moto or fakes).
