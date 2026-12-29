@@ -12,6 +12,7 @@ These rules apply to all code in this repository.
 | `CHILMAN_MAIN_TABLE` | `chilman-main` |
 | `CHILMAN_KEYS_TABLE` | `chilman-keys` |
 | `CHILMAN_HASH_SECRET` | Secret, from `openssl rand -hex 32` |
+| `CHILMAN_LOG_FILE` | Absolute path to a rotating JSON-line log file. Empty disables file logging. Lambda keeps it empty and relies on CloudWatch. |
 | `CHILMAN_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |

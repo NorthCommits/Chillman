@@ -1,0 +1,13 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: backend/.env
+    environment:
+      CHILMAN_LOG_FILE: /var/log/chilman/chilman.log
+    ports:
+      - "8000:8000"
+    volumes:
+      - ${HOME}/.aws:/home/app/.aws:ro
+      - ./.chilman-logs:/var/log/chilman

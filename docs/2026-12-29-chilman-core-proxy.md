@@ -195,6 +195,22 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 - [ ] **Step 3:** Implement. `destroy_user` deletes the wrapped key first. Run again. Expected: PASS.
 - [ ] **Step 4:** Commit `feat: token vault and sealed archive`.
 
+### Task 5b: Logging and local Docker Compose
+
+**Files:** Create `backend/app/core/logging.py`, `backend/tests/test_logging.py`, `Dockerfile`, `compose.yaml`, `.dockerignore`. Modify `backend/app/core/settings.py`, `backend/.env.example`, `backend/pyproject.toml` (add `uvicorn`), `docs/engineering-standards.md`, `docs/technical-design.md`, `README.md`.
+
+**Produces:**
+- `configure_logging(settings: Settings) -> None`, idempotent, attaches a JSON `StreamHandler(sys.stdout)` and (if `settings.chilman_log_file` is non-empty) a `RotatingFileHandler(maxBytes=10_000_000, backupCount=5)` with the same formatter
+- `LogFields(BaseModel)` with `extra="forbid"`: `request_id`, `app_id`, `route`, `status`, `duration_ms`, `masked_type_counts`, all optional
+- `safe_log(logger, level, event, fields)` — the only production emission path; writes one JSON line with keys `time, level, event` plus every non-None field
+- `CHILMAN_LOG_FILE` setting (default `""`)
+- A local Compose stack: a `backend` service built from the repo-root `Dockerfile`, using `backend/.env`, mounting `~/.aws` read-only and `./.chilman-logs` for the log file
+
+- [ ] **Step 1:** Write failing tests in `backend/tests/test_logging.py`: expected JSON fields are present; `None` fields are omitted; `LogFields` rejects extras; a PAN-shaped string never appears in output; `/v1/health` logs no caller text; with `CHILMAN_LOG_FILE` set the rotating file is written.
+- [ ] **Step 2:** Run `uv run pytest tests/test_logging.py -v`. Expected: FAIL.
+- [ ] **Step 3:** Implement the module, add `CHILMAN_LOG_FILE` to `Settings` and `.env.example`, write the Dockerfile / compose.yaml / .dockerignore, update the standards table, the technical-design Logs section and the README. Run again. Expected: PASS.
+- [ ] **Step 4:** Commit `feat: structured logging and local docker compose (task 5b)`.
+
 ### Task 6: Model client and event log
 
 **Files:** Create `app/llm/client.py`, `app/audit/events.py`, `app/core/errors.py`, `tests/test_model_client.py`, `tests/test_events.py`.
