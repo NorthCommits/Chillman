@@ -42,6 +42,8 @@ class BedrockModelClient:
         session: boto3.Session | None = None,
         client: Any | None = None,
     ) -> None:
+        if client is None and session is None:
+            raise ValueError("one of session or client is required")
         self._model_id = model_id
         self._client = client or session.client("bedrock-runtime", config=BEDROCK_CONFIG)
 

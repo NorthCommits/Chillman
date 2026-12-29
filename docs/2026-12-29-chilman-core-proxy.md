@@ -201,9 +201,9 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 **Files:** Create `backend/app/core/logging.py`, `backend/tests/test_logging.py`, `Dockerfile`, `compose.yaml`, `.dockerignore`. Modify `backend/app/core/settings.py`, `backend/.env.example`, `backend/pyproject.toml` (add `uvicorn`), `docs/engineering-standards.md`, `docs/technical-design.md`, `README.md`.
 
 **Produces:**
-- `configure_logging(settings: Settings) -> None`, idempotent, attaches a JSON `StreamHandler(sys.stdout)` and (if `settings.chilman_log_file` is non-empty) a `RotatingFileHandler(maxBytes=10_000_000, backupCount=5)` with the same formatter
-- `LogFields(BaseModel)` with `extra="forbid"`: `request_id`, `app_id`, `route`, `status`, `duration_ms`, `masked_type_counts`, all optional
-- `safe_log(logger, level, event, fields)` — the only production emission path; writes one JSON line with keys `time, level, event` plus every non-None field
+- `configure_logging(settings: Settings) -> None`, idempotent, attaches a plain-text `StreamHandler(sys.stdout)` and (if `settings.chilman_log_file` is non-empty) a `RotatingFileHandler(maxBytes=10_000_000, backupCount=5)` with the same formatter
+- `LogFields(BaseModel)` with `extra="forbid"`: `request_id`, `app_id`, `route`, `status`, `duration_ms`, `masked_type_counts`, `exception_class`, all optional
+- `safe_log(logger, level, event, fields)` — the only production emission path; writes one plain-text line `YYYY-MM-DD HH:MM:SS UTC  LEVEL  event  k=v ...` with newline-escaped values and every non-None field
 - `CHILMAN_LOG_FILE` setting (default `""`)
 - A local Compose stack: a `backend` service built from the repo-root `Dockerfile`, using `backend/.env`, mounting `~/.aws` read-only and `./.chilman-logs` for the log file
 
@@ -268,7 +268,7 @@ Also assert: each failure code in Global Constraints; detector, vault and archiv
 
 **Produces:** a deployed HTTP API and its URL.
 
-Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index (`user-time-index` on the main table, partition key `gsi_pk`, sort key `gsi_sk`, both strings, all attributes projected), two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum (handler `app.lambda_handler.handler`, since importing `app.main` must not read settings), a Lambda timeout of 28 seconds (just under API Gateway's 30 second limit, so Lambda fails first), HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
+Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index (`user-time-index` on the main table, partition key `gsi_pk`, sort key `gsi_sk`, both strings, all attributes projected), two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum (handler `app.lambda_handler.handler`, since importing `app.main` must not read settings), a Lambda timeout just under API Gateway's 30 second limit (28 seconds, so Lambda fails first and the model's 2 + 25 second budget still fits), HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
 
 The hash secret lives in SSM Parameter Store as a SecureString, created once by CLI. On Lambda, settings read it using a parameter name in `CHILMAN_HASH_SECRET_PARAMETER`. Add this key to the standards table.
 

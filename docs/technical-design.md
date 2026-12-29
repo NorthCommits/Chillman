@@ -127,7 +127,13 @@ Do not cache data keys between requests, or an erased key could stay usable in a
 
 **Sealed archive.** The request path writes a copy to S3 as it goes, so erasure never needs to read it. The app role may add objects and ask KMS for a data key, but may not read or decrypt. A separate role reads. Objects expire after the one-year period ends.
 
-**Logs.** Logs are JSON, one record per line, keys `time, level, event, request_id, app_id, route, status, duration_ms, masked_type_counts`. `None` fields are omitted. The ONLY emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields so there is no free-text slot. Records go to stdout (Lambda streams to CloudWatch) and, when `CHILMAN_LOG_FILE` is set, also to a rotating file at that path. Never log message content, identifiers, token mappings, `model_dump()` output of any model that holds a mapping, API keys, or exception messages that carry input. A test sends a known identifier through the pipeline and searches the output for it.
+**Logs.** Logs are plain readable text, one line per event, in both stdout and the rotating file. Each line starts `YYYY-MM-DD HH:MM:SS UTC  LEVEL  event  ` followed by space-separated `key=value` pairs. An example line:
+
+```
+2026-12-29 13:13:17 UTC  INFO   request_completed  route=/v1/health status=200 duration=1ms request_id=084dfcc77d4b4f03
+```
+
+`LogFields` holds ten fields: `request_id`, `app_id`, `route`, `status`, `duration_ms` (rendered as `duration=<N>ms`), `masked_type_counts` (rendered sorted as `PAN:1,PHONE:2`, empty dict as `none`), `exception_class` (always a Python type name, never caller text), and the three framework fields `time`, `level`, `event`. `None` fields are omitted. Every value's newlines are escaped (`\n`, `\r`) so a value cannot inject a fake log line. The ONLY emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields so there is no free-text slot. Records with no payload fall back to `LEVEL  unstructured  logger=<record.name>`; `record.msg` is never read. Records go to stdout (Lambda streams to CloudWatch) and, when `CHILMAN_LOG_FILE` is set, also to a rotating file at that path. Never log message content, identifiers, token mappings, `model_dump()` output of any model that holds a mapping, API keys, or exception messages that carry input. A test sends a known identifier through the pipeline and searches the output for it.
 
 **Limits.** API keys are stored as hashes. API Gateway throttles the whole API, and the app applies per-key limits. The playground gets tighter limits and an input cap.
 

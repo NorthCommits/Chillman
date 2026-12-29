@@ -104,6 +104,14 @@ def test_token_mapping_str_does_not_leak_value():
     assert "ABCPE1234F" not in repr(mapping)
 
 
+def test_token_mapping_dump_redacts_value():
+    mapping = TokenMapping(token="<PAN_1>", identifier_type=IdentifierType.PAN, value="ABCPE1234F")
+    dumped = mapping.model_dump()
+    assert "ABCPE1234F" not in str(dumped)
+    assert dumped["value"] == "<redacted>"
+    assert "ABCPE1234F" not in mapping.model_dump_json()
+
+
 def test_value_hash_is_not_plain_sha256(aws, settings):
     vault = Vault(
         session=aws.session,

@@ -1,6 +1,6 @@
 import re
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 
 from app.detect.types import Detection, IdentifierType
 
@@ -9,10 +9,18 @@ _TOKEN_PATTERN = re.compile(rf"<\s*(?:{_IDENTIFIER_NAMES})_\d+\s*>", re.IGNORECA
 _CANONICAL_TOKEN_PATTERN = re.compile(rf"<(?:{_IDENTIFIER_NAMES})_\d+>")
 
 
+class TokenReservedError(RuntimeError):
+    pass
+
+
 class TokenMapping(BaseModel):
     token: str
     identifier_type: IdentifierType
     value: str
+
+    @field_serializer("value")
+    def _redact_value(self, _value: str) -> str:
+        return "<redacted>"
 
     def __repr_args__(self):
         return [
@@ -96,7 +104,8 @@ def tokenise(
     for detection in ordered:
         value = text[detection.start : detection.end]
         token = session.token_for(detection.identifier_type, value)
-        assert token not in reserved
+        if token in reserved:
+            raise TokenReservedError("reserved token collision")
         minted.append((detection, token))
     rebuilt = text
     for detection, token in reversed(minted):

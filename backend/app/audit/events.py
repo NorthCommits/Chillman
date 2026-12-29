@@ -62,7 +62,7 @@ class EventStore:
         while True:
             response = self._table.query(**query)
             events.extend(
-                Event.model_validate({name: item[name] for name in Event.model_fields})
+                Event.model_validate({name: item.get(name) for name in Event.model_fields})
                 for item in response["Items"]
             )
             if "LastEvaluatedKey" not in response:
