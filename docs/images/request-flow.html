@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chilman request flow · Data flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f5f5f5; --ink: #2d3142; --muted: #4f5d75;
+      --soft: #5a6580; --rule: rgba(45,49,66,0.14); --accent: #bf4520;
+      --accent-tint: rgba(191,69,32,0.08); --link: #2e5aa8;
+      --sans: 'Geist', system-ui, sans-serif; --serif: 'Instrument Serif', serif;
+      --mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    .frame { width: 100%; max-width: 1200px; }
+    .eyebrow { margin-bottom: 0.5rem; color: var(--muted); font: 500 0.66rem var(--mono); letter-spacing: 0.18em; text-transform: uppercase; }
+    h1 { margin-bottom: 1.5rem; color: var(--ink); font: 400 clamp(1.5rem, 2.4vw + 0.75rem, 2rem)/1.15 var(--serif); letter-spacing: -0.02em; }
+    svg { display: block; width: 100%; min-width: 960px; }
+    .node-title { fill: var(--ink); font: 600 12px var(--sans); text-anchor: middle; }
+    .node-sub   { fill: var(--muted); font: 400 9.5px var(--mono); text-anchor: middle; }
+    .stage-num  { fill: var(--muted); font: 500 8px var(--mono); text-anchor: middle; letter-spacing: 0.14em; }
+    .arrow-label{ fill: var(--muted); font: 500 8.5px var(--mono); text-anchor: middle; letter-spacing: 0.1em; text-transform: uppercase; }
+    .focal-text { fill: var(--accent); }
+    .legend-text{ fill: var(--muted); font: 400 9.5px var(--sans); }
+    .boundary   { fill: var(--muted); font: 500 8.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <p class="eyebrow">Data flow · Chilman</p>
+    <h1>One masked chat request, end to end</h1>
+
+    <svg viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="request-flow-title request-flow-desc">
+      <title id="request-flow-title">Chilman request flow</title>
+      <desc id="request-flow-desc">A chat request from an app passes auth and consent, is masked and stored, calls the Bedrock model with tokens only, is restored, and returns to the app.</desc>
+      <defs>
+        <marker id="arr-muted" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0 L8 3.5 L0 7 Z" fill="#4f5d75"/></marker>
+        <marker id="arr-accent" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0 L8 3.5 L0 7 Z" fill="#bf4520"/></marker>
+        <marker id="arr-link" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0 L8 3.5 L0 7 Z" fill="#2e5aa8"/></marker>
+      </defs>
+
+      <rect width="960" height="480" fill="#f5f5f5"/>
+      <text x="40" y="80" class="boundary">Chilman proxy · ap-south-1</text>
+
+      <!-- Row A connectors (top row, left to right) -->
+      <!-- Client -> Auth -->
+      <path d="M118 180 H164" fill="none" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <!-- Auth -> Consent -->
+      <path d="M284 180 H320" fill="none" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <!-- Consent -> Mask (focal arrow) -->
+      <path d="M440 180 H476" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arr-accent)"/>
+      <!-- Mask -> Bedrock (focal, external, with label) -->
+      <path d="M596 180 H752" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arr-accent)"/>
+      <rect x="640" y="169" width="72" height="14" rx="2" fill="#f5f5f5"/>
+      <text x="676" y="179" class="arrow-label focal-text">Tokens only</text>
+
+      <!-- Bedrock -> Restore (return) -->
+      <path d="M856 220 V398 H596" fill="none" stroke="#2e5aa8" marker-end="url(#arr-link)"/>
+      <rect x="696" y="390" width="92" height="14" rx="2" fill="#f5f5f5"/>
+      <text x="742" y="400" class="arrow-label" style="fill:#2e5aa8;">Masked reply</text>
+
+      <!-- Restore -> Client (final) -->
+      <path d="M476 398 H140 V204" fill="none" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <rect x="236" y="390" width="100" height="14" rx="2" fill="#f5f5f5"/>
+      <text x="286" y="400" class="arrow-label">Restored reply</text>
+
+      <!-- Mask -> Vault & Archive (down) -->
+      <path d="M536 220 V252" fill="none" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <rect x="494" y="226" width="84" height="14" rx="2" fill="#f5f5f5"/>
+      <text x="536" y="236" class="arrow-label">Save &amp; seal</text>
+
+      <!-- Vault -> Restore (down, read mappings) -->
+      <path d="M536 328 V360" fill="none" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <rect x="494" y="334" width="84" height="14" rx="2" fill="#f5f5f5"/>
+      <text x="536" y="344" class="arrow-label">Read &amp; restore</text>
+
+      <!-- Node: Client -->
+      <rect x="40" y="140" width="80" height="80" rx="8" fill="#f5f5f5" stroke="rgba(45,49,66,0.30)"/>
+      <text x="80" y="128" class="stage-num">YOUR APP</text>
+      <text x="80" y="176" class="node-title">Client</text>
+      <text x="80" y="192" class="node-sub">raw values</text>
+      <text x="80" y="206" class="node-sub">in · out</text>
+
+      <!-- Node: Auth + rate limit -->
+      <rect x="164" y="140" width="120" height="80" rx="8" fill="#f5f5f5" stroke="rgba(45,49,66,0.30)"/>
+      <text x="224" y="128" class="stage-num">01 · AUTH</text>
+      <text x="224" y="172" class="node-title">API key</text>
+      <text x="224" y="188" class="node-title">+ rate limit</text>
+      <text x="224" y="204" class="node-sub">401 · 429</text>
+
+      <!-- Node: Consent -->
+      <rect x="320" y="140" width="120" height="80" rx="8" fill="#f5f5f5" stroke="rgba(45,49,66,0.30)"/>
+      <text x="380" y="128" class="stage-num">02 · CONSENT</text>
+      <text x="380" y="180" class="node-title">Consent check</text>
+      <text x="380" y="196" class="node-sub">purpose · user</text>
+      <text x="380" y="210" class="node-sub">403 on withdraw</text>
+
+      <!-- Node: Mask & tokenise (FOCAL) -->
+      <rect x="476" y="140" width="120" height="80" rx="8" fill="rgba(191,69,32,0.07)" stroke="#bf4520" stroke-width="1.4"/>
+      <text x="536" y="128" class="stage-num focal-text">03 · MASK</text>
+      <text x="536" y="172" class="node-title">Detect &amp; tokenise</text>
+      <text x="536" y="188" class="node-sub">AADHAAR · PAN</text>
+      <text x="536" y="202" class="node-sub">PHONE · UPI · IFSC</text>
+
+      <!-- Node: Bedrock (FOCAL, external) -->
+      <rect x="752" y="140" width="116" height="80" rx="8" fill="rgba(191,69,32,0.07)" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <text x="810" y="128" class="stage-num focal-text">04 · MODEL</text>
+      <text x="810" y="172" class="node-title">Bedrock</text>
+      <text x="810" y="188" class="node-sub">gpt-oss-20b</text>
+      <text x="810" y="202" class="node-sub">masked prompt</text>
+
+      <!-- Node: Vault + archive -->
+      <rect x="476" y="252" width="120" height="76" rx="8" fill="#f5f5f5" stroke="rgba(45,49,66,0.30)"/>
+      <text x="536" y="268" class="node-title">Vault · archive</text>
+      <text x="536" y="286" class="node-sub">DynamoDB + KMS</text>
+      <text x="536" y="302" class="node-sub">S3 sealed</text>
+      <text x="536" y="318" class="node-sub">365 d retention</text>
+
+      <!-- Node: Restore -->
+      <rect x="476" y="360" width="120" height="76" rx="8" fill="#f5f5f5" stroke="rgba(45,49,66,0.30)"/>
+      <text x="536" y="376" class="node-title">Swap tokens back</text>
+      <text x="536" y="394" class="node-sub">05 · RESTORE</text>
+      <text x="536" y="410" class="node-sub">write event</text>
+      <text x="536" y="424" class="node-sub">flag unknown</text>
+
+      <!-- Legend -->
+      <line x1="40" y1="452" x2="64" y2="452" stroke="#4f5d75" marker-end="url(#arr-muted)"/>
+      <text x="72" y="455" class="legend-text">Request path</text>
+      <line x1="200" y1="452" x2="224" y2="452" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arr-accent)"/>
+      <text x="232" y="455" class="legend-text">Focal: masked boundary</text>
+      <line x1="416" y1="452" x2="440" y2="452" stroke="#2e5aa8" marker-end="url(#arr-link)"/>
+      <text x="448" y="455" class="legend-text">Model reply (tokens)</text>
+      <rect x="600" y="446" width="24" height="12" rx="3" fill="none" stroke="rgba(45,49,66,0.30)" stroke-dasharray="3 2"/>
+      <text x="632" y="455" class="legend-text">External service</text>
+    </svg>
+  </main>
+</body>
+</html>
