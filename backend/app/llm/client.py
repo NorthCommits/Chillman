@@ -41,11 +41,14 @@ class BedrockModelClient:
         model_id: str,
         session: boto3.Session | None = None,
         client: Any | None = None,
+        region_name: str | None = None,
     ) -> None:
         if client is None and session is None:
             raise ValueError("one of session or client is required")
         self._model_id = model_id
-        self._client = client or session.client("bedrock-runtime", config=BEDROCK_CONFIG)
+        self._client = client or session.client(
+            "bedrock-runtime", region_name=region_name, config=BEDROCK_CONFIG
+        )
 
     def complete(self, messages: list[ChatMessage], max_output_tokens: int) -> ModelReply:
         response = self._converse(messages, max_output_tokens)

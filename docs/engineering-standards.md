@@ -16,6 +16,8 @@ These rules apply to all code in this repository.
 | `CHILMAN_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |
+| `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda (for example `/chilman/hash_secret`); the handler reads it with `WithDecryption=True` and populates `CHILMAN_HASH_SECRET` before FastAPI starts. Empty locally. |
+| `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only. Defaults to `AWS_REGION`. When set to a non-India region such as `us-west-2`, masked prompts (user content with Indian identifiers tokenised, but names and addresses are not masked by the detector) leave India to reach the model. Every other AWS client (DynamoDB, KMS, S3, SSM) stays on `AWS_REGION`. |
 
 - Never commit `.env`. Keep `.env.example` with the same keys and no secret values.
 - No AWS access keys in `.env`. Use the CLI sign-in locally and IAM roles on AWS.

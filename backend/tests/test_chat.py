@@ -158,11 +158,12 @@ def test_429_rate_limit_writes_event(app_client, settings, aws, fake_model):
     assert app_client.post("/v1/chat/completions", headers=headers, json=body).status_code == 200
     assert app_client.post("/v1/chat/completions", headers=headers, json=body).status_code == 429
 
-    events = app_client.get(f"/v1/users/{user_ref}/events", headers={"Authorization": f"Bearer {api_key}"}).json()["events"]
-    outcomes = [event["outcome"] for event in events]
+    from app.audit.events import EventStore
+    stored = EventStore(aws.session, settings.chilman_main_table).for_user(user_hash)
+    outcomes = [event.outcome.value for event in stored]
     assert outcomes.count("completed") == 2
     assert outcomes.count("blocked") == 1
-    block_reasons = {event["block_reason"] for event in events if event["outcome"] == "blocked"}
+    block_reasons = {event.block_reason.value for event in stored if event.outcome.value == "blocked"}
     assert block_reasons == {"rate_limited"}
 
 

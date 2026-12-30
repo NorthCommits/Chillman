@@ -24,10 +24,12 @@ class FakeBedrockClient:
 
 class FakeSession:
     def __init__(self):
-        self.requests: list[tuple] = []
+        self.requests: list[dict] = []
 
-    def client(self, service_name, config):
-        self.requests.append((service_name, config))
+    def client(self, service_name, config, region_name=None):
+        self.requests.append(
+            {"service": service_name, "config": config, "region_name": region_name}
+        )
         return FakeBedrockClient()
 
 
@@ -146,7 +148,20 @@ def test_system_is_omitted_without_system_messages() -> None:
 def test_built_client_stays_under_gateway_limit() -> None:
     session = FakeSession()
     BedrockModelClient(model_id=MODEL_ID, session=session)
-    [(service_name, config)] = session.requests
-    assert service_name == "bedrock-runtime"
+    [call] = session.requests
+    assert call["service"] == "bedrock-runtime"
+    config = call["config"]
     assert config.connect_timeout + config.read_timeout < 30
     assert config.retries["total_max_attempts"] == 1
+
+
+def test_region_name_is_forwarded_to_session() -> None:
+    session = FakeSession()
+    BedrockModelClient(model_id=MODEL_ID, session=session, region_name="us-west-2")
+    assert session.requests[0]["region_name"] == "us-west-2"
+
+
+def test_region_name_defaults_to_session_region() -> None:
+    session = FakeSession()
+    BedrockModelClient(model_id=MODEL_ID, session=session)
+    assert session.requests[0]["region_name"] is None

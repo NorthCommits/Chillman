@@ -8,3 +8,6 @@ cdk.out/
 node_modules/
 .DS_Store
 .chilman-logs/
+backend/build/
+infra/.venv/
+infra/cdk.out/

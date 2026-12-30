@@ -1,16 +1,19 @@
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.dependencies import (
     build_consent_context,
     build_user_context,
+    enforce_rate_limit,
     get_consent_store,
     get_event_store,
     get_pipeline,
     get_vault,
 )
 from app.api.schemas import (
+    DEFAULT_EVENTS_LIMIT,
+    MAX_EVENTS_LIMIT,
     ErasureReceipt,
     EventList,
     EventOut,
@@ -19,10 +22,11 @@ from app.api.schemas import (
 )
 from app.audit.events import EventStore
 from app.consent.store import ConsentStore
+from app.core.errors import ChilmanError
 from app.core.pipeline import ChatPipeline
 from app.vault.vault import Vault
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(enforce_rate_limit)])
 
 _ARCHIVE_RETENTION_DAYS = 365
 
@@ -49,8 +53,13 @@ def withdraw_consent(
 def list_events(
     context: RequestContext = Depends(build_user_context),
     events: EventStore = Depends(get_event_store),
+    limit: int = Query(default=DEFAULT_EVENTS_LIMIT, ge=1, le=MAX_EVENTS_LIMIT),
+    cursor: str | None = Query(default=None, max_length=4096),
 ) -> EventList:
-    rows = events.for_user(context.user_hash)
+    try:
+        page = events.page_for_user(context.user_hash, context.app_id, limit, cursor)
+    except ValueError:
+        raise ChilmanError(status_code=422, reason="bad_request") from None
     out = [
         EventOut(
             request_id=event.request_id,
@@ -63,10 +72,9 @@ def list_events(
             input_tokens=event.input_tokens,
             output_tokens=event.output_tokens,
         )
-        for event in rows
-        if event.app_id == context.app_id
+        for event in page.events
     ]
-    return EventList(events=out)
+    return EventList(events=out, next_cursor=page.next_cursor)
 
 
 @router.delete("/v1/users/{user_ref}", response_model=ErasureReceipt)

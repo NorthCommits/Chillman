@@ -80,7 +80,11 @@ def get_model_client(
     settings: Settings = Depends(get_settings),
     session: boto3.Session = Depends(get_aws_session),
 ) -> ModelClient:
-    return BedrockModelClient(model_id=settings.chilman_model_id, session=session)
+    return BedrockModelClient(
+        model_id=settings.chilman_model_id,
+        session=session,
+        region_name=settings.model_region,
+    )
 
 
 def get_pipeline(
@@ -126,6 +130,15 @@ def authenticate(
     if record is None:
         raise ChilmanError(status_code=401, reason="bad_key")
     return record
+
+
+def enforce_rate_limit(
+    key: KeyRecord = Depends(authenticate),
+    keys: KeyStore = Depends(get_key_store),
+) -> KeyRecord:
+    if not keys.consume_quota(key):
+        raise ChilmanError(status_code=429, reason="rate_limited")
+    return key
 
 
 def build_chat_context(
