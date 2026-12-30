@@ -23,6 +23,7 @@ class ChilmanStack(Stack):
         code_asset_path: str,
         model_id: str,
         hash_secret_parameter: str,
+        model_region: str,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -96,6 +97,7 @@ class ChilmanStack(Stack):
             memory_size=512,
             environment={
                 "CHILMAN_MODEL_ID": model_id,
+                "CHILMAN_MODEL_REGION": model_region,
                 "CHILMAN_MAIN_TABLE": main_table.table_name,
                 "CHILMAN_KEYS_TABLE": keys_table.table_name,
                 "CHILMAN_KMS_KEY_ID": user_key.key_arn,
@@ -122,10 +124,17 @@ class ChilmanStack(Stack):
                 resources=[f"{archive_bucket.bucket_arn}/*"],
             )
         )
+        model_arn = self.format_arn(
+            service="bedrock",
+            region=model_region,
+            account="",
+            resource="foundation-model",
+            resource_name=model_id,
+        )
         function.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["bedrock:InvokeModel"],
-                resources=["*"],
+                resources=[model_arn],
             )
         )
         function.add_to_role_policy(
@@ -148,15 +157,10 @@ class ChilmanStack(Stack):
                 "LambdaIntegration", handler=function
             ),
         )
-        apigw.CfnStage(
-            self,
-            "ThrottleStage",
-            api_id=http_api.http_api_id,
-            stage_name="$default-throttle",
-            default_route_settings=apigw.CfnStage.RouteSettingsProperty(
-                throttling_rate_limit=API_THROTTLE_RATE_PER_SECOND,
-                throttling_burst_limit=API_THROTTLE_BURST,
-            ),
+        default_stage = http_api.default_stage.node.default_child
+        default_stage.default_route_settings = apigw.CfnStage.RouteSettingsProperty(
+            throttling_rate_limit=API_THROTTLE_RATE_PER_SECOND,
+            throttling_burst_limit=API_THROTTLE_BURST,
         )
 
         self.main_table = main_table

@@ -57,6 +57,44 @@ def test_bad_cursor_raises(aws) -> None:
         store.page_for_user("user-a", "app-1", limit=10, cursor="not-valid")
 
 
+def test_unknown_block_reason_is_logged_via_safe_log(aws, capsys) -> None:
+    import logging
+
+    from app.core.logging import configure_logging
+    from app.core.settings import Settings
+
+    configure_logging(
+        Settings(
+            aws_region="ap-south-1",
+            chilman_model_id="x",
+            chilman_main_table="m",
+            chilman_keys_table="k",
+            chilman_hash_secret="0" * 64,
+            chilman_kms_key_id="a",
+            chilman_archive_kms_key_id="a",
+            chilman_archive_bucket="b",
+        )
+    )
+    store = EventStore(aws.session, aws.main_table)
+    event = make_event("r0", "user-a", "app-1", 0).model_copy(
+        update={"outcome": Outcome.BLOCKED, "block_reason": BlockReason.NO_CONSENT}
+    )
+    store.write(event)
+    aws.session.resource("dynamodb").Table(aws.main_table).update_item(
+        Key={"pk": "APP#app-1", "sk": f"EVENT#{event.created_at.strftime('%Y-%m-%dT%H:%M:%S.%fZ')}#r0"},
+        UpdateExpression="SET block_reason = :r",
+        ExpressionAttributeValues={":r": "from_the_future_reason"},
+    )
+    store.for_user("user-a")
+
+    captured = capsys.readouterr()
+    assert "unknown_block_reason" in captured.out
+    assert "WARNING" in captured.out
+    # The safe_log format never carries the raw unknown value.
+    assert "from_the_future_reason" not in captured.out
+    logging.getLogger("chilman").handlers.clear()
+
+
 def test_unknown_block_reason_is_coerced_to_none(aws) -> None:
     store = EventStore(aws.session, aws.main_table)
     event = make_event("r0", "user-a", "app-1", 0)
@@ -121,3 +159,53 @@ def test_events_route_rejects_bad_cursor(app_client, consented_access) -> None:
         headers=auth,
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "crafted_body",
+    [
+        {},
+        1,
+        "hello",
+        ["a", "b"],
+        {"gsi_pk": "USER#other", "gsi_sk": "x", "pk": "APP#a", "sk": "y"},
+        {"gsi_pk": "USER#a", "gsi_sk": 1, "pk": "APP#a", "sk": "y"},
+        {"unexpected": "shape"},
+    ],
+)
+def test_events_route_rejects_crafted_cursors(app_client, consented_access, crafted_body) -> None:
+    import base64
+    import json
+
+    auth = {"Authorization": f"Bearer {consented_access.api_key}"}
+    cursor = base64.urlsafe_b64encode(json.dumps(crafted_body).encode()).decode()
+    response = app_client.get(
+        f"/v1/users/{consented_access.user_ref}/events?cursor={cursor}",
+        headers=auth,
+    )
+    assert response.status_code == 422, response.text
+
+
+def test_events_route_rejects_cursor_for_another_user(app_client, consented_access, settings, aws) -> None:
+    import base64
+    import json
+
+    from app.consent.store import ConsentStore
+    from app.core.identity import hash_user
+
+    other_hash = hash_user(settings.chilman_hash_secret, consented_access.app_id, "mallory")
+    ConsentStore(session=aws.session, table_name=settings.chilman_main_table).grant(
+        other_hash, "support"
+    )
+    store = EventStore(aws.session, aws.main_table)
+    for number in range(3):
+        store.write(make_event(f"m{number}", other_hash, consented_access.app_id, number))
+
+    first = store.page_for_user(other_hash, consented_access.app_id, limit=1, cursor=None)
+    assert first.next_cursor
+
+    response = app_client.get(
+        f"/v1/users/{consented_access.user_ref}/events?cursor={first.next_cursor}",
+        headers={"Authorization": f"Bearer {consented_access.api_key}"},
+    )
+    assert response.status_code == 422, response.text

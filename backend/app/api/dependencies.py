@@ -80,7 +80,11 @@ def get_model_client(
     settings: Settings = Depends(get_settings),
     session: boto3.Session = Depends(get_aws_session),
 ) -> ModelClient:
-    return BedrockModelClient(model_id=settings.chilman_model_id, session=session)
+    return BedrockModelClient(
+        model_id=settings.chilman_model_id,
+        session=session,
+        region_name=settings.model_region,
+    )
 
 
 def get_pipeline(

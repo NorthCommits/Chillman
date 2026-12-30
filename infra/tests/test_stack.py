@@ -25,6 +25,23 @@ def template(code_asset) -> Template:
         code_asset_path=code_asset,
         model_id="openai.gpt-oss-20b-1:0",
         hash_secret_parameter="/chilman/hash_secret",
+        model_region="ap-south-1",
+        env=cdk.Environment(account="111111111111", region="ap-south-1"),
+    )
+    return Template.from_stack(stack)
+
+
+@pytest.fixture(scope="module")
+def us_west_template(code_asset) -> Template:
+    app = cdk.App()
+    stack = ChilmanStack(
+        app,
+        "UsWestStack",
+        code_asset_path=code_asset,
+        model_id="openai.gpt-oss-20b-1:0",
+        hash_secret_parameter="/chilman/hash_secret",
+        model_region="us-west-2",
+        env=cdk.Environment(account="111111111111", region="ap-south-1"),
     )
     return Template.from_stack(stack)
 
@@ -150,6 +167,63 @@ def test_lambda_env_names_ssm_parameter(template: Template) -> None:
                 )
             }
         },
+    )
+
+
+def test_default_stage_has_throttle(template: Template) -> None:
+    stages = template.find_resources("AWS::ApiGatewayV2::Stage")
+    default_stages = [
+        resource for resource in stages.values()
+        if resource["Properties"].get("StageName") == "$default"
+    ]
+    assert len(default_stages) == 1
+    settings = default_stages[0]["Properties"].get("DefaultRouteSettings")
+    assert settings is not None
+    assert settings["ThrottlingRateLimit"] > 0
+    assert settings["ThrottlingBurstLimit"] > 0
+    extra_stages = [
+        name for name, resource in stages.items()
+        if resource["Properties"].get("StageName") != "$default"
+    ]
+    assert not extra_stages, f"unexpected extra stages: {extra_stages}"
+
+
+def test_bedrock_invoke_is_scoped_to_model_arn(template: Template) -> None:
+    policies = template.find_resources("AWS::IAM::Policy")
+    for resource in policies.values():
+        for statement in resource["Properties"]["PolicyDocument"]["Statement"]:
+            actions = statement.get("Action")
+            if actions == "bedrock:InvokeModel" or (
+                isinstance(actions, list) and "bedrock:InvokeModel" in actions
+            ):
+                resources_field = statement["Resource"]
+                rendered = json.dumps(resources_field)
+                assert "*" not in rendered.replace('"*"', ""), rendered
+                assert "foundation-model/openai.gpt-oss-20b-1:0" in rendered
+                assert "ap-south-1" in rendered
+                return
+    raise AssertionError("bedrock:InvokeModel statement not found")
+
+
+def test_bedrock_arn_uses_configured_model_region(us_west_template: Template) -> None:
+    policies = us_west_template.find_resources("AWS::IAM::Policy")
+    for resource in policies.values():
+        for statement in resource["Properties"]["PolicyDocument"]["Statement"]:
+            actions = statement.get("Action")
+            if actions == "bedrock:InvokeModel" or (
+                isinstance(actions, list) and "bedrock:InvokeModel" in actions
+            ):
+                rendered = json.dumps(statement["Resource"])
+                assert "us-west-2" in rendered
+                assert "ap-south-1" not in rendered
+                return
+    raise AssertionError("bedrock:InvokeModel statement not found")
+
+
+def test_us_west_template_passes_model_region_env(us_west_template: Template) -> None:
+    us_west_template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Environment": {"Variables": Match.object_like({"CHILMAN_MODEL_REGION": "us-west-2"})}},
     )
 
 

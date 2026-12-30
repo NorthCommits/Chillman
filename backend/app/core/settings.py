@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     chilman_archive_bucket: str
     chilman_log_file: str = ""
     chilman_hash_secret_parameter: str | None = None
+    chilman_model_region: str | None = None
+
+    @property
+    def model_region(self) -> str:
+        return self.chilman_model_region or self.aws_region
 
 
 @lru_cache

@@ -1,4 +1,5 @@
 import base64
+import binascii
 import json
 import logging
 from dataclasses import dataclass
@@ -8,9 +9,11 @@ from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from botocore.exceptions import ClientError, ParamValidationError
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from app.api.schemas import BlockReason
+from app.core.logging import LogFields, safe_log
 from app.detect.types import IdentifierType
 
 USER_TIME_INDEX = "user-time-index"
@@ -19,6 +22,7 @@ _TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
 _BLOCK_REASON_VALUES = {reason.value for reason in BlockReason}
 _logger = logging.getLogger("chilman.events")
+_CURSOR_KEYS = {"pk", "sk", "gsi_pk", "gsi_sk"}
 
 
 class Outcome(StrEnum):
@@ -54,7 +58,12 @@ def _coerce_item(item: dict[str, Any]) -> dict[str, Any]:
     raw = {name: item.get(name) for name in Event.model_fields}
     block_reason = raw.get("block_reason")
     if block_reason is not None and block_reason not in _BLOCK_REASON_VALUES:
-        _logger.warning("unknown block_reason dropped: %s", block_reason)
+        safe_log(
+            _logger,
+            logging.WARNING,
+            "unknown_block_reason",
+            LogFields(exception_class="UnknownBlockReason"),
+        )
         raw["block_reason"] = None
     return raw
 
@@ -63,8 +72,19 @@ def _encode_cursor(key: dict[str, Any]) -> str:
     return base64.urlsafe_b64encode(json.dumps(key, sort_keys=True).encode()).decode()
 
 
-def _decode_cursor(cursor: str) -> dict[str, Any]:
-    return json.loads(base64.urlsafe_b64decode(cursor.encode()).decode())
+def _decode_cursor(cursor: str, user_hash: str) -> dict[str, Any]:
+    try:
+        decoded = base64.urlsafe_b64decode(cursor.encode())
+        parsed = json.loads(decoded.decode())
+    except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
+        raise ValueError("bad_cursor") from exc
+    if not isinstance(parsed, dict) or set(parsed) != _CURSOR_KEYS:
+        raise ValueError("bad_cursor")
+    if not all(isinstance(value, str) for value in parsed.values()):
+        raise ValueError("bad_cursor")
+    if parsed["gsi_pk"] != f"USER#{user_hash}":
+        raise ValueError("bad_cursor")
+    return parsed
 
 
 class EventStore:
@@ -114,11 +134,11 @@ class EventStore:
             "Limit": limit,
         }
         if cursor:
-            try:
-                query["ExclusiveStartKey"] = _decode_cursor(cursor)
-            except (ValueError, json.JSONDecodeError) as exc:
-                raise ValueError("bad_cursor") from exc
-        response = self._table.query(**query)
+            query["ExclusiveStartKey"] = _decode_cursor(cursor, user_hash)
+        try:
+            response = self._table.query(**query)
+        except (ClientError, ParamValidationError, TypeError) as exc:
+            raise ValueError("bad_cursor") from exc
         events = [Event.model_validate(_coerce_item(item)) for item in response["Items"]]
         last_key = response.get("LastEvaluatedKey")
         next_cursor = _encode_cursor(last_key) if last_key else None

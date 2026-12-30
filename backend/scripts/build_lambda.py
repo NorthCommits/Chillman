@@ -5,17 +5,11 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 BUILD_DIR = BACKEND / "build" / "lambda"
 APP_DIR = BACKEND / "app"
-
-RUNTIME_PACKAGES = [
-    "fastapi",
-    "pydantic>=2",
-    "pydantic-settings>=2",
-    "mangum",
-    "cryptography",
-]
+REQUIREMENTS = BUILD_DIR / "requirements.txt"
 
 PYTHON_VERSION = "3.13"
 PLATFORM = "x86_64-manylinux2014"
+PRUNED_PACKAGES = ["boto3", "uvicorn"]
 
 
 def main() -> None:
@@ -24,7 +18,22 @@ def main() -> None:
     BUILD_DIR.mkdir(parents=True)
     shutil.copytree(APP_DIR, BUILD_DIR / "app")
 
-    cmd = [
+    export_cmd = [
+        "uv",
+        "export",
+        "--no-dev",
+        "--no-emit-project",
+        "--no-hashes",
+        "--format",
+        "requirements.txt",
+        "--output-file",
+        str(REQUIREMENTS),
+    ]
+    for package in PRUNED_PACKAGES:
+        export_cmd.extend(["--prune", package])
+    subprocess.run(export_cmd, check=True, cwd=BACKEND)
+
+    install_cmd = [
         "uv",
         "pip",
         "install",
@@ -34,9 +43,10 @@ def main() -> None:
         PLATFORM,
         "--python-version",
         PYTHON_VERSION,
-        *RUNTIME_PACKAGES,
+        "--requirement",
+        str(REQUIREMENTS),
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(install_cmd, check=True)
     print(f"Built Lambda package at {BUILD_DIR}")
 
 
