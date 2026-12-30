@@ -1,75 +1,308 @@
-COMING SOON
+# Chilman
+
+A privacy proxy that sits between an Indian app and a large language model. It masks personal identifiers before the model sees them, restores them in the reply, records consent, and handles erasure.
+
+## The problem
+
+India's Digital Personal Data Protection Act makes an app answerable for what its processors do with user data. Sending chats and KYC text straight to an LLM makes the model a processor of that data. Chilman is one of the controls an app can put between itself and the model so that raw identifiers do not travel to the model in the first place.
+
+Chilman helps a team meet some DPDP duties. It is not a compliance product and is not marketed as one. Legal reading of the Act, Rules and timelines in `docs/PRD.md` is from secondary sources.
+
+## Status
+
+Honest snapshot on 2026-12-30.
+
+| Part | State |
+|---|---|
+| Core proxy: detect, tokenise, consent, vault, archive, events, restore | Built and tested |
+| OpenAI-shaped chat route, admin routes (consent, events, erasure) | Built and tested |
+| Structured logging, local Docker Compose | Built |
+| AWS CDK stack and Lambda packaging (no Docker) | Written, never deployed |
+| End-to-end live chat on AWS | Not run. `openai.gpt-oss-20b-1:0` in `ap-south-1` is held by an account-level restriction; an AWS Support case is open |
+| Benchmark, playground, scoreboard | Not built |
+| Red-team agent, website, console, generative UI | Not built |
+
+All test suites are run with local moto fakes and do not call AWS.
+
+## How a request flows
+
+![Chilman request flow: client, auth, consent, mask and tokenise, vault and sealed archive, Bedrock, restore, back to client](docs/images/request-flow.png)
+
+Every check that can reject a request runs before the model is called. If detection, vault, archive or consent fails, nothing is sent to the model. The pipeline is a fixed sequence in plain Python; no agent reads the raw text.
+
+1. API key and per-minute quota (401 or 429).
+2. Consent for this user and purpose (403 on withdrawal).
+3. Detect and tokenise every message, including the system prompt.
+4. Save the token mappings in the vault and write a sealed copy to the archive.
+5. Call the Bedrock model with masked text only, with an output cap.
+6. Restore tokens in the reply, write an event with counts and outcome, return the reply.
+
+Blocked and failed calls from a known key also write an event, so events are the single audit record.
+
+## What is masked, and what is not
+
+Detection is rule-based. Each rule sits in `backend/app/detect/rules.py` with tests in `backend/tests/test_rules.py`.
+
+| Type | Notes |
+|---|---|
+| Aadhaar | 12 digits with any mix of spaces and hyphens. Accepted on a Verhoeff checksum or an "aadhaar" / "आधार" context word within 20 characters. Devanagari digits accepted |
+| PAN | Five letters, four digits, one letter, any case |
+| Phone | 10 digits starting 6, 7, 8 or 9, with optional `+91`, `91` or `0` prefix. Devanagari digits accepted |
+| UPI | `local@provider` with no dot in the suffix |
+| Email | `local@domain.tld` |
+| Bank account | 9 to 18 digits with an "account", "a/c", "khata" or "खाता" context word within 40 characters |
+| IFSC | Four letters, a zero, six alphanumerics |
+
+**Not masked.** Names and addresses are not detected. If the user writes a name, the model sees the name. This is a P1 item in `docs/PRD.md`. Over-masking is preferred over under-masking, so tokens from user-typed text that look like `<PAN_1>` are preserved and surfaced in `unknown_tokens`.
+
+**Where the data goes.** By default everything stays in `ap-south-1` (Mumbai) and the model is called there too. The optional `CHILMAN_MODEL_REGION` setting switches the Bedrock client's region only. When it is a region outside India, such as `us-west-2`, the masked prompt leaves India: identifiers that the rules caught are tokenised, but names and addresses are not and would travel in cleartext. DynamoDB, KMS, S3 and SSM always stay on `AWS_REGION`.
 
 ## API
 
-The proxy exposes:
+Every route authenticates with `Authorization: Bearer <api_key>`. The admin routes (consent, events, erasure) are scoped to the key's app and consume one slot from the same per-key, per-minute quota as a chat call, so a key cannot sidestep its limit by hitting admin routes.
 
-- `GET /v1/health` — liveness probe.
-- `POST /v1/chat/completions` — OpenAI-shaped masked chat. Headers: `Authorization: Bearer <key>`, `X-Chilman-Purpose`, `X-Chilman-User`, optional `X-Chilman-Session`. Body: `{messages, max_tokens?, model?, stream: false}`. Response adds `chilman.masked_counts` and `chilman.unknown_tokens`.
-- `PUT /v1/users/{user_ref}/consents/{purpose}` — grant consent (204).
-- `DELETE /v1/users/{user_ref}/consents/{purpose}` — withdraw consent (204).
-- `GET /v1/users/{user_ref}/events` — list a user's events, scoped to the key's app. Query params: `limit` (1–200, default 50) and `cursor` (opaque, returned as `next_cursor`).
-- `DELETE /v1/users/{user_ref}` — erase live data. Returns an `ErasureReceipt` naming the sealed archive (legal_hold_1y, kept for 365 days) and the events (audit_trail) under `retained`.
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/health` | Liveness |
+| `POST` | `/v1/chat/completions` | Masked chat, OpenAI shape |
+| `PUT` | `/v1/users/{user_ref}/consents/{purpose}` | Grant consent (204) |
+| `DELETE` | `/v1/users/{user_ref}/consents/{purpose}` | Withdraw consent (204) |
+| `GET` | `/v1/users/{user_ref}/events` | Paginated event history, scoped to the key's app |
+| `DELETE` | `/v1/users/{user_ref}` | Erase live data, return a receipt |
 
-All routes authenticate with `Authorization: Bearer <api_key>`. Every call — chat and admin — consumes one slot from the same per-key, per-minute quota.
+### Headers on chat
 
-Failure codes: 401 bad key, 403 no consent, 422 bad request (bounded body, never echoes input), 429 rate limit, 502 model error or restore failure after the model call, 503 detection, vault, archive or consent failure (nothing sent to the model), 504 model timeout.
+| Header | Required | Pattern |
+|---|---|---|
+| `Authorization: Bearer <key>` | Yes | API key |
+| `X-Chilman-User` | Yes | Letters, digits, `_`, `-`, `.`, up to 128 characters |
+| `X-Chilman-Purpose` | Yes | `^[a-z0-9-]{1,64}$` |
+| `X-Chilman-Session` | No | Same pattern as purpose. Defaults to the request id |
 
-`X-Chilman-Purpose`, `X-Chilman-Session` and the `{purpose}` path parameter match `^[a-z0-9-]{1,64}$`. `X-Chilman-User` and the `{user_ref}` path parameter accept letters, digits, `_`, `-` and `.`, up to 128 characters.
+The `{user_ref}` and `{purpose}` path parameters follow the same patterns.
 
-## Log format
+### Pagination
 
-One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) the rotating file. Example:
+`GET /v1/users/{user_ref}/events` takes `limit` (1 to 200, default 50) and `cursor` (opaque, from the previous response's `next_cursor`). An invalid or forged cursor returns 422. A cursor minted for another user returns 422.
+
+### Error codes
+
+| Status | Meaning |
+|---|---|
+| 401 | Bad or missing API key |
+| 403 | No consent for this user and purpose |
+| 422 | Bad request. The body never echoes the input |
+| 429 | Per-key rate limit |
+| 502 | Model error, empty model output, or restore failure after the model call |
+| 503 | Detection, vault, archive or consent failure. Nothing was sent to the model |
+| 504 | Model timeout |
+
+### Example
+
+Request:
+
+```
+POST /v1/chat/completions
+Authorization: Bearer ck_live_...
+X-Chilman-User: alice-1
+X-Chilman-Purpose: support
+Content-Type: application/json
+
+{
+  "messages": [
+    {"role": "user", "content": "My PAN is ABCPE1234F. Can you confirm?"}
+  ],
+  "max_tokens": 128
+}
+```
+
+Response (`200`):
+
+```json
+{
+  "id": "0b1cafe8d1234567",
+  "object": "chat.completion",
+  "created": 1767081600,
+  "model": "openai.gpt-oss-20b-1:0",
+  "choices": [{
+    "index": 0,
+    "message": {"role": "assistant", "content": "Noted ABCPE1234F."},
+    "finish_reason": "stop"
+  }],
+  "usage": {"prompt_tokens": 42, "completion_tokens": 6, "total_tokens": 48},
+  "chilman": {
+    "masked_counts": {"PAN": 1},
+    "unknown_tokens": []
+  }
+}
+```
+
+The model saw `Noted <PAN_1>`. Chilman swapped the token back on the way out.
+
+## Local setup
+
+### Prerequisites
+
+- Python 3.13
+- [uv](https://docs.astral.sh/uv/)
+- An AWS profile with DynamoDB, KMS and S3 access for local use. Test suites use moto and need no real AWS
+
+### Environment file
+
+Copy `backend/.env.example` to `backend/.env` and fill the values. Keys and what they are for:
+
+| Key | Notes |
+|---|---|
+| `AWS_PROFILE` | Local profile name. Lambda leaves this unset and uses its role |
+| `AWS_REGION` | `ap-south-1` for the main deployment |
+| `CHILMAN_MODEL_ID` | `openai.gpt-oss-20b-1:0` |
+| `CHILMAN_MAIN_TABLE` | Main DynamoDB table name |
+| `CHILMAN_KEYS_TABLE` | Keys table name |
+| `CHILMAN_HASH_SECRET` | 64-hex secret for the user-id HMAC. Generate with `openssl rand -hex 32` |
+| `CHILMAN_LOG_FILE` | Optional. Absolute path to a rotating log file. Lambda leaves this empty and relies on CloudWatch |
+| `CHILMAN_KMS_KEY_ID` | Set after the first CDK deploy |
+| `CHILMAN_ARCHIVE_KMS_KEY_ID` | Set after the first CDK deploy |
+| `CHILMAN_ARCHIVE_BUCKET` | Set after the first CDK deploy |
+| `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda. Empty locally |
+| `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only. Defaults to `AWS_REGION` |
+
+Never commit `.env`. `.env.example` has the same keys with no values.
+
+### AWS resources needed locally
+
+Table names and key ids point at real AWS resources. Create them once, or point the env at test resources and let moto handle the rest in tests. The authoritative source of names and their keys is `docs/technical-design.md` under `Data model`.
+
+If you use an SSO-style sign-in that writes short-lived credentials to the shared config (for example, Anthropic's `aws login`), run commands under `uv run --with "boto3[crt]"` so boto3 picks up the CRT credential provider:
+
+```
+uv run --with "boto3[crt]" python -m scripts.create_api_key --app-id my-app --owner-id me --requests-per-minute 60
+```
+
+### Create an API key
+
+From `backend/`:
+
+```
+uv run python -m scripts.create_api_key --app-id my-app --owner-id me --requests-per-minute 60
+```
+
+The key is printed once. Only its hash is stored. Record it, then send it in `Authorization: Bearer <key>`.
+
+### Run the server
+
+From `backend/`:
+
+```
+uv sync
+uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+```
+
+Then `curl http://localhost:8000/v1/health` should return `{"status":"ok"}`.
+
+## Logs
+
+One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) a rotating file. Plain text, space-separated `key=value` pairs. Example:
 
 ```
 2026-12-29 13:51:25 UTC  INFO    request_completed  route=/v1/chat/completions status=200 duration=30ms request_id=084dfcc77d4b4f03
 ```
 
-Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys, and model-dump output are never logged.
+Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys and model-dump output are never logged. The only emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields, so there is no free-text slot.
 
-## Deploy (CDK, no Docker)
+## Docker Compose
 
-The Lambda package is built up front so CDK never invokes Docker. From `backend/`, run:
+The proxy runs on AWS Lambda in production. The Compose stack is for local backend development only: it builds the backend image, runs it with Uvicorn and writes logs to a host-visible folder.
+
+Claude will not start a container. Run these yourself:
+
+```
+docker compose up --build
+docker compose logs -f backend
+docker compose down
+```
+
+`compose.yaml` keeps `backend/.env` on the host (`env_file`) and mounts `~/.aws` read-only so the container signs with your local profile. No AWS keys enter the image. A host folder `./.chilman-logs` is mounted at `/var/log/chilman`. On Linux the host user may need to `chmod 777 .chilman-logs` or `chown 1001:1001 .chilman-logs` once before the first `up`.
+
+## Tests
+
+Backend, from `backend/`:
+
+```
+uv run pytest -q
+```
+
+Infra, from `infra/`:
+
+```
+uv run pytest -q
+```
+
+Both suites run on moto and need no AWS access. The live test `tests/live/test_deployed.py` is skipped unless `CHILMAN_LIVE_URL` and `CHILMAN_LIVE_API_KEY` are set, because no deploy has happened yet.
+
+## Deploy with CDK (no Docker)
+
+The Lambda package is built up front so CDK never invokes Docker.
+
+From `backend/`:
 
 ```
 uv run python scripts/build_lambda.py
 ```
 
-This copies `backend/app/` into `backend/build/lambda/` and installs the runtime wheels there with `pip install --platform manylinux2014_x86_64 --only-binary=:all: --python-version 3.13` for `fastapi`, `pydantic`, `pydantic-settings`, `mangum` and `cryptography`. From `infra/`:
+This copies `backend/app/` into `backend/build/lambda/` and installs the runtime packages there. It uses `uv export --no-dev --no-emit-project --no-hashes --prune boto3 --prune uvicorn` to pin from `uv.lock`, then `uv pip install --target backend/build/lambda --python-platform x86_64-manylinux2014 --python-version 3.13 --requirement requirements.txt`. `boto3` is skipped because the Lambda runtime provides it; `uvicorn` because Mangum replaces it.
 
-```
-uv run pytest        # stack assertions
-uv run cdk synth     # uses backend/build/lambda as the Lambda asset
-uv run cdk diff      # review before deploying
-uv run cdk deploy    # only after the owner approves the diff
-```
-
-Before the first deploy, create the SSM parameter once with the AWS CLI:
+Before the first deploy, create the hash secret once in SSM Parameter Store with the AWS CLI. The parameter name must match `CHILMAN_HASH_SECRET_PARAMETER` on the function (default `/chilman/hash_secret`):
 
 ```
 aws ssm put-parameter --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"
 ```
 
-## Local Docker Compose
+Then, from `infra/`:
 
-Chilman runs on AWS Lambda in production. This Compose stack is for local backend development only; it builds the same backend image, runs it with Uvicorn and writes structured logs to a mounted folder so you can tail them from the host.
+```
+uv run pytest        # stack assertions
+uv run cdk synth     # uses backend/build/lambda as the Lambda asset
+uv run cdk diff      # review before deploying
+uv run cdk deploy    # only after the diff is approved
+```
 
-Walkthrough of `compose.yaml`:
+The stack always deploys to `ap-south-1`; the region is hard-coded in `infra/app.py` and does not read `CDK_DEFAULT_REGION`.
 
-- `services: backend:` — one service named `backend`. Compose targets it with `backend` in commands below.
-- `build: context: .` — the build context is the repo root. The image contains only files the Dockerfile copies; everything in `.dockerignore` is excluded.
-- `dockerfile: Dockerfile` — points at the Dockerfile at the repo root.
-- `env_file: backend/.env` — Compose reads `backend/.env` at run time and passes each key as an environment variable. The file is never baked into the image.
-- `environment: CHILMAN_LOG_FILE: /var/log/chilman/chilman.log` — the backend writes a rotating JSON-line log to this path inside the container.
-- `ports: "8000:8000"` — the FastAPI app binds to port 8000 inside the container; this forwards host port 8000 to it.
-- `volumes:`
-  - `${HOME}/.aws:/home/app/.aws:ro` — mounts your host AWS config and credentials read-only so the container can sign requests with your local profile. No AWS keys enter the image.
-  - `./.chilman-logs:/var/log/chilman` — mounts a host folder (`.chilman-logs/` under the repo) at the container log path, so the log file survives container restarts and is visible from the host.
+## Project layout
 
-On Linux, `./.chilman-logs` is created by the host user; the first `docker compose up` may fail with permission-denied because the container's `app` user (uid 1001) cannot write to it. Fix it once with `mkdir -p .chilman-logs && chmod 777 .chilman-logs` or `sudo chown 1001:1001 .chilman-logs`.
+```
+backend/
+  app/
+    main.py             FastAPI factory, health, error handlers
+    lambda_handler.py   Mangum entry point, isolated so SSM loads before Settings
+    api/                routes, schemas, dependencies
+    core/               settings, aws session, pipeline, errors, identity, logging
+    detect/             identifier types, checksums, rule detector
+    tokens/             tokenise and restore
+    apps/               app ownership and API keys
+    consent/            consent records
+    vault/              per-user data keys and token mappings
+    archive/            sealed S3 writer (write-only from the app role)
+    audit/              event log with pagination
+    llm/                ModelClient interface, Bedrock client
+  scripts/
+    build_lambda.py     Lambda packaging without Docker
+    create_api_key.py   Mint an API key for one app
+  tests/
+infra/
+  app.py                CDK entrypoint, region pinned to ap-south-1
+  stacks/chilman_stack.py
+  tests/
+docs/
+  PRD.md
+  technical-design.md
+  engineering-standards.md
+  2026-12-29-chilman-core-proxy.md
+```
 
-Commands:
+## Links
 
-- `docker compose up --build` — build the image and start the backend.
-- `docker compose logs -f backend` — follow the container's stdout.
-- `docker compose down` — stop and remove the container.
+- `docs/PRD.md`: product requirements, landscape, milestones
+- `docs/technical-design.md`: backend design, data model, IAM, packaging, security
+- `docs/engineering-standards.md`: environment keys, naming, privacy rules, git workflow
+- `docs/2026-12-29-chilman-core-proxy.md`: task-by-task build plan for the core proxy
