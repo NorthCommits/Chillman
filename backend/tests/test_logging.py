@@ -1,5 +1,5 @@
-import json
 import logging
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,9 +8,12 @@ from app.core.logging import LogFields, configure_logging, safe_log
 from app.core.settings import Settings
 
 
-def _read_json_lines(capsys) -> list[dict]:
+_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC  ")
+
+
+def _lines(capsys) -> list[str]:
     out = capsys.readouterr().out
-    return [json.loads(line) for line in out.splitlines() if line.strip()]
+    return [line for line in out.splitlines() if line.strip()]
 
 
 def _set_minimal_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -24,7 +27,7 @@ def _set_minimal_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AWS_REGION", "ap-south-1")
 
 
-def test_json_line_carries_expected_fields(settings: Settings, capsys):
+def test_line_carries_expected_fields(settings: Settings, capsys):
     configure_logging(settings)
     logger = logging.getLogger("chilman.test")
     safe_log(logger, logging.INFO, "request_received", LogFields(
@@ -35,31 +38,60 @@ def test_json_line_carries_expected_fields(settings: Settings, capsys):
         duration_ms=42,
         masked_type_counts={"PAN": 1, "PHONE": 2},
     ))
-    [record] = _read_json_lines(capsys)
-    assert record["event"] == "request_received"
-    assert record["request_id"] == "req-1"
-    assert record["app_id"] == "app-1"
-    assert record["route"] == "/v1/chat/completions"
-    assert record["status"] == 200
-    assert record["duration_ms"] == 42
-    assert record["masked_type_counts"] == {"PAN": 1, "PHONE": 2}
-    assert record["level"] == "INFO"
-    assert "time" in record
+    [line] = _lines(capsys)
+    assert _TIMESTAMP.match(line)
+    assert "INFO  " in line
+    assert "request_received" in line
+    assert "route=/v1/chat/completions" in line
+    assert "status=200" in line
+    assert "duration=42ms" in line
+    assert "request_id=req-1" in line
+    assert "app_id=app-1" in line
+    assert "masked_type_counts=PAN:1,PHONE:2" in line
 
 
 def test_none_fields_are_omitted(settings: Settings, capsys):
     configure_logging(settings)
     logger = logging.getLogger("chilman.test")
     safe_log(logger, logging.INFO, "request_received", LogFields(request_id="req-1"))
-    [record] = _read_json_lines(capsys)
-    assert record["request_id"] == "req-1"
-    assert "app_id" not in record
-    assert "status" not in record
+    [line] = _lines(capsys)
+    assert "request_id=req-1" in line
+    assert "app_id=" not in line
+    assert "status=" not in line
+    assert "duration=" not in line
+
+
+def test_empty_masked_counts_renders_none(settings: Settings, capsys):
+    configure_logging(settings)
+    logger = logging.getLogger("chilman.test")
+    safe_log(logger, logging.INFO, "event", LogFields(request_id="r", masked_type_counts={}))
+    [line] = _lines(capsys)
+    assert "masked_type_counts=none" in line
+
+
+def test_newline_values_are_escaped(settings: Settings, capsys):
+    configure_logging(settings)
+    logger = logging.getLogger("chilman.test")
+    safe_log(logger, logging.INFO, "event", LogFields(request_id="a\nb\rc"))
+    [line] = _lines(capsys)
+    assert "request_id=a\\nb\\rc" in line
+    assert "\n" not in line.replace("\\n", "")
+    assert len(_lines(capsys)) == 0
 
 
 def test_log_fields_rejects_extra_fields():
     with pytest.raises(ValueError):
         LogFields(request_id="req-1", unknown_field="x")  # type: ignore[call-arg]
+
+
+def test_unstructured_fallback_names_logger_not_message(settings: Settings, capsys):
+    configure_logging(settings)
+    logger = logging.getLogger("chilman.test.unstructured")
+    logger.warning("secret PAN ABCPE1234F in this message")
+    [line] = _lines(capsys)
+    assert "unstructured" in line
+    assert "logger=chilman.test.unstructured" in line
+    assert "ABCPE1234F" not in line
 
 
 def test_pan_in_request_body_does_not_reach_logs(settings: Settings, client, capsys):
@@ -90,13 +122,15 @@ def test_rotating_file_handler_attaches_when_path_set(tmp_path, monkeypatch, cap
         logger = logging.getLogger("chilman.test.rotate")
         safe_log(logger, logging.INFO, "file_write_test", LogFields(request_id="req-f"))
         assert log_path.exists()
-        assert "file_write_test" in log_path.read_text()
+        contents = log_path.read_text()
+        assert "file_write_test" in contents
+        assert "request_id=req-f" in contents
     finally:
         _close_all_handlers()
         get_settings.cache_clear()
 
 
-def test_pan_in_exception_never_reaches_any_output(tmp_path, monkeypatch, capfd):
+def test_exception_payload_never_reaches_any_output(tmp_path, monkeypatch, capfd):
     _set_minimal_env(monkeypatch)
     log_path = tmp_path / "chilman.log"
     monkeypatch.setenv("CHILMAN_LOG_FILE", str(log_path))
@@ -126,9 +160,9 @@ def test_pan_in_exception_never_reaches_any_output(tmp_path, monkeypatch, capfd)
         assert log_path.exists()
         log_text = log_path.read_text()
         assert "ABCPE1234F" not in log_text
-        assert '"event":"unhandled_exception"' in log_text
-        assert '"exception_class":"RuntimeError"' in log_text
-        assert '"status":500' in log_text
+        assert "unhandled_exception" in log_text
+        assert "exception_class=RuntimeError" in log_text
+        assert "status=500" in log_text
     finally:
         _close_all_handlers()
         get_settings.cache_clear()
@@ -150,16 +184,14 @@ def test_request_completed_log_uses_route_template(tmp_path, monkeypatch, capfd)
         assert response.status_code == 200
         log_text = log_path.read_text()
         completion_lines = [
-            json.loads(line)
-            for line in log_text.splitlines()
-            if line.strip() and json.loads(line).get("event") == "request_completed"
+            line for line in log_text.splitlines() if "request_completed" in line
         ]
         assert len(completion_lines) == 1
-        record = completion_lines[0]
-        assert record["route"] == "/v1/health"
-        assert record["status"] == 200
-        assert isinstance(record["duration_ms"], int)
-        assert record["request_id"]
+        line = completion_lines[0]
+        assert "route=/v1/health" in line
+        assert "status=200" in line
+        assert re.search(r"duration=\d+ms", line)
+        assert re.search(r"request_id=[0-9a-f]{16}", line)
     finally:
         _close_all_handlers()
         get_settings.cache_clear()

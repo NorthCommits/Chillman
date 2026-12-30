@@ -6,6 +6,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
+from app.api.schemas import BlockReason
 from app.detect.types import IdentifierType
 
 USER_TIME_INDEX = "user-time-index"
@@ -17,6 +18,7 @@ class Outcome(StrEnum):
     COMPLETED = "completed"
     BLOCKED = "blocked"
     FAILED = "failed"
+    ERASED = "erased"
 
 
 class Event(BaseModel):
@@ -28,7 +30,7 @@ class Event(BaseModel):
     purpose: str
     created_at: AwareDatetime
     outcome: Outcome
-    block_reason: str | None
+    block_reason: BlockReason | None
     type_counts: dict[IdentifierType, int]
     latency_ms: int
     input_tokens: int
@@ -62,7 +64,7 @@ class EventStore:
         while True:
             response = self._table.query(**query)
             events.extend(
-                Event.model_validate({name: item[name] for name in Event.model_fields})
+                Event.model_validate({name: item.get(name) for name in Event.model_fields})
                 for item in response["Items"]
             )
             if "LastEvaluatedKey" not in response:

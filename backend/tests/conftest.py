@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import boto3
 import pytest
@@ -7,7 +7,12 @@ from fastapi.testclient import TestClient
 from moto import mock_aws
 from pydantic import SecretStr
 
+from app.api.dependencies import get_aws_session, get_model_client
+from app.apps.keys import KeyStore
+from app.consent.store import ConsentStore
+from app.core.identity import hash_user
 from app.core.settings import Settings, get_settings
+from app.llm.client import ChatMessage, ModelReply
 from app.main import create_app
 
 MAIN_TABLE = "chilman-main-test"
@@ -37,6 +42,30 @@ class AwsFixture:
     archive_bucket: str
     user_key_id: str
     archive_key_id: str
+
+
+@dataclass
+class FakeModelClient:
+    reply_text: str = "ok"
+    input_tokens: int = 5
+    output_tokens: int = 5
+    received: list[list[ChatMessage]] = field(default_factory=list)
+    raise_on_call: Exception | None = None
+
+    def reply_with(self, text: str, input_tokens: int = 5, output_tokens: int = 5) -> None:
+        self.reply_text = text
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+
+    def complete(self, messages: list[ChatMessage], max_output_tokens: int) -> ModelReply:
+        if self.raise_on_call is not None:
+            raise self.raise_on_call
+        self.received.append(list(messages))
+        return ModelReply(
+            text=self.reply_text,
+            input_tokens=self.input_tokens,
+            output_tokens=self.output_tokens,
+        )
 
 
 @pytest.fixture
@@ -119,7 +148,59 @@ def aws(settings: Settings, monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
+def fake_model() -> FakeModelClient:
+    return FakeModelClient()
+
+
+@pytest.fixture
 def client(settings: Settings) -> TestClient:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: settings
     return TestClient(app)
+
+
+@pytest.fixture
+def app_client(settings: Settings, aws: AwsFixture, fake_model: FakeModelClient) -> TestClient:
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_aws_session] = lambda: aws.session
+    app.dependency_overrides[get_model_client] = lambda: fake_model
+    return TestClient(app, raise_server_exceptions=False)
+
+
+@dataclass
+class ConsentedAccess:
+    headers: dict[str, str]
+    api_key: str
+    app_id: str
+    user_ref: str
+    user_hash: str
+    purpose: str
+
+
+@pytest.fixture
+def consented_access(settings: Settings, aws: AwsFixture) -> ConsentedAccess:
+    keys = KeyStore(session=aws.session, table_name=settings.chilman_main_table)
+    api_key = keys.create(app_id="app-1", owner_id="dev-1", requests_per_minute=60)
+    user_ref = "alice"
+    user_hash = hash_user(settings.chilman_hash_secret, "app-1", user_ref)
+    consent = ConsentStore(session=aws.session, table_name=settings.chilman_main_table)
+    consent.grant(user_hash, "support")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "X-Chilman-Purpose": "support",
+        "X-Chilman-User": user_ref,
+    }
+    return ConsentedAccess(
+        headers=headers,
+        api_key=api_key,
+        app_id="app-1",
+        user_ref=user_ref,
+        user_hash=user_hash,
+        purpose="support",
+    )
+
+
+@pytest.fixture
+def consented_headers(consented_access: ConsentedAccess) -> dict[str, str]:
+    return consented_access.headers

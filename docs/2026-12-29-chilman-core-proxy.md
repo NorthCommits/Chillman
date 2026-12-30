@@ -201,9 +201,9 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 **Files:** Create `backend/app/core/logging.py`, `backend/tests/test_logging.py`, `Dockerfile`, `compose.yaml`, `.dockerignore`. Modify `backend/app/core/settings.py`, `backend/.env.example`, `backend/pyproject.toml` (add `uvicorn`), `docs/engineering-standards.md`, `docs/technical-design.md`, `README.md`.
 
 **Produces:**
-- `configure_logging(settings: Settings) -> None`, idempotent, attaches a JSON `StreamHandler(sys.stdout)` and (if `settings.chilman_log_file` is non-empty) a `RotatingFileHandler(maxBytes=10_000_000, backupCount=5)` with the same formatter
-- `LogFields(BaseModel)` with `extra="forbid"`: `request_id`, `app_id`, `route`, `status`, `duration_ms`, `masked_type_counts`, all optional
-- `safe_log(logger, level, event, fields)` — the only production emission path; writes one JSON line with keys `time, level, event` plus every non-None field
+- `configure_logging(settings: Settings) -> None`, idempotent, attaches a plain-text `StreamHandler(sys.stdout)` and (if `settings.chilman_log_file` is non-empty) a `RotatingFileHandler(maxBytes=10_000_000, backupCount=5)` with the same formatter
+- `LogFields(BaseModel)` with `extra="forbid"`: `request_id`, `app_id`, `route`, `status`, `duration_ms`, `masked_type_counts`, `exception_class`, all optional
+- `safe_log(logger, level, event, fields)` — the only production emission path; writes one plain-text line `YYYY-MM-DD HH:MM:SS UTC  LEVEL  event  k=v ...` with newline-escaped values and every non-None field
 - `CHILMAN_LOG_FILE` setting (default `""`)
 - A local Compose stack: a `backend` service built from the repo-root `Dockerfile`, using `backend/.env`, mounting `~/.aws` read-only and `./.chilman-logs` for the log file
 
@@ -237,13 +237,16 @@ The vault wraps one data key per user with `chilman_kms_key_id` (conditional put
 **Consumes:** every interface above.
 
 **Produces:**
-- `RequestContext(BaseModel)`: `request_id`, `app_id`, `user_hash`, `purpose`, `session_id`
-- `ChatRequest`: `messages: list[ChatMessage]`, `model: str | None`, `max_tokens: int = 512` (maximum 1024), `stream: Literal[False] = False`; extra fields forbidden; total content at most 20000 characters
-- `ChatPipeline.run(context: RequestContext, request: ChatRequest) -> ChatResult`
-- Routes and headers exactly as in the spec's API section, except the playground, `/console` and `/agent` routes (later plans); the response is OpenAI `chat.completion` plus `chilman: {masked_counts, unknown_tokens}`
-- `ErasureReceipt(BaseModel)`: `request_id`, `user_ref`, `erased_at`, `destroyed: dict[str, int]`, `retained: list[RetainedItem]` (`what`, `reason`, `until`)
+- `RequestContext(BaseModel)`: `request_id`, `app_id`, `user_hash`, `user_ref`, `purpose`, `session_id`
+- `ChatRequest`: `messages: list[ChatMessage]`, `model: str | None`, `max_tokens: int = 512` (maximum 1024), `stream: Literal[False] = False`; extra fields forbidden; total content at most `MAX_TOTAL_CONTENT = 20_000` characters
+- `BlockReason(StrEnum)`: `no_consent`, `rate_limited`, `detection_failed`, `vault_failed`, `archive_failed`, `consent_failed`, `event_write_failed`, `model_error`, `model_timeout`, `empty_model_output`, `restore_failed`
+- `ChatPipeline.run(context: RequestContext, key: KeyRecord, request: ChatRequest) -> ChatResult`
+- Routes: `POST /v1/chat/completions`, `PUT`/`DELETE /v1/users/{user_ref}/consents/{purpose}`, `GET /v1/users/{user_ref}/events`, `DELETE /v1/users/{user_ref}`, `GET /v1/health`. All authenticate with `Authorization: Bearer <api_key>` and scope to the key's app. The playground, `/console` and `/agent` routes come in later plans. Chat response is OpenAI `chat.completion` plus `chilman: {masked_counts, unknown_tokens}`.
+- `ErasureReceipt(BaseModel)`: `request_id`, `user_ref`, `erased_at`, `destroyed: dict[str, int]`, `retained: list[RetainedItem]` (`what`, `reason`, `until: datetime | None`). `retained` lists both `archive` (until erased_at + 365 days) and `events` (until None, kept as audit trail). Erasure also writes an event with `outcome=erased`.
 
-Pipeline order: consent, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. The pipeline computes `reserved = find_tokens(user_text)` once and passes the same set to `tokenise` and then to `restore`, so user-typed tokens are protected on the way out as well as on the way in. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. `session_id` defaults to the request id; the API validates it against `^[a-zA-Z0-9_\-]{1,64}$` (no `#`) before it reaches the vault, so the vault's `InvalidSessionIdError` is only a defence in depth.
+Validation patterns: `X-Chilman-Purpose`, `X-Chilman-Session` and the `{purpose}` path parameter match `^[a-z0-9-]{1,64}$`. `X-Chilman-User` and the `{user_ref}` path parameter match `^[A-Za-z0-9_.-]{1,128}$`. The API validates each before anything stores it, so the vault's `InvalidSessionIdError` is only a defence in depth.
+
+Pipeline order: rate limit, consent, collect `reserved` from this request's messages only, detect and tokenise all messages, save tokens, write archive, call model, restore, write event. `reserved` holds token-shaped text the user typed in this request; it seeds the per-type counter at mint time and protects user-typed tokens from being unmasked at restore time. Existing session mappings are carried by `TokenSession(existing=vault.load(...))` and reused by value, not by token-literal shadowing. On `TokenConflictError`, reload and retry once, then 503. A blocked or failed call from a known key also writes an event. A restore failure after the model call returns 502 with a bounded body and writes an event with `block_reason=restore_failed`. `X-Chilman-Session` defaults to the request id.
 
 - [ ] **Step 1:** Write failing tests using a fake model that records what it receives.
 
@@ -268,7 +271,7 @@ Also assert: each failure code in Global Constraints; detector, vault and archiv
 
 **Produces:** a deployed HTTP API and its URL.
 
-Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index (`user-time-index` on the main table, partition key `gsi_pk`, sort key `gsi_sk`, both strings, all attributes projected), two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum (handler `app.lambda_handler.handler`, since importing `app.main` must not read settings), a Lambda timeout of 28 seconds (just under API Gateway's 30 second limit, so Lambda fails first), HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
+Stack: both tables (point-in-time recovery off on the keys table), DynamoDB TTL enabled on the `ttl` attribute of the main table so expired quota rows age out, the user-and-time index (`user-time-index` on the main table, partition key `gsi_pk`, sort key `gsi_sk`, both strings, all attributes projected), two KMS keys, archive bucket with public access blocked and a lifecycle expiry, Lambda with Mangum (handler `app.lambda_handler.handler`, since importing `app.main` must not read settings), a Lambda timeout just under API Gateway's 30 second limit (28 seconds, so Lambda fails first and the model's 2 + 25 second budget still fits), HTTP API with throttling, IAM limited to what the app needs: no `s3:GetObject` on the archive and no `kms:Decrypt` on the archive key.
 
 The hash secret lives in SSM Parameter Store as a SecureString, created once by CLI. On Lambda, settings read it using a parameter name in `CHILMAN_HASH_SECRET_PARAMETER`. Add this key to the standards table.
 
