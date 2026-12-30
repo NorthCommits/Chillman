@@ -128,6 +128,15 @@ def authenticate(
     return record
 
 
+def enforce_rate_limit(
+    key: KeyRecord = Depends(authenticate),
+    keys: KeyStore = Depends(get_key_store),
+) -> KeyRecord:
+    if not keys.consume_quota(key):
+        raise ChilmanError(status_code=429, reason="rate_limited")
+    return key
+
+
 def build_chat_context(
     request: Request,
     body: ChatRequest,

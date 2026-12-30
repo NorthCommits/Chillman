@@ -112,3 +112,8 @@ class EventOut(BaseModel):
 
 class EventList(BaseModel):
     events: list[EventOut]
+    next_cursor: str | None = None
+
+
+DEFAULT_EVENTS_LIMIT = 50
+MAX_EVENTS_LIMIT = 200

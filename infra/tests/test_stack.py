@@ -1,0 +1,155 @@
+import json
+
+import aws_cdk as cdk
+import pytest
+from aws_cdk.assertions import Match, Template
+
+from stacks.chilman_stack import ChilmanStack
+
+
+@pytest.fixture(scope="module")
+def code_asset(tmp_path_factory) -> str:
+    asset = tmp_path_factory.mktemp("lambda-asset")
+    (asset / "app").mkdir()
+    (asset / "app" / "__init__.py").write_text("")
+    (asset / "app" / "lambda_handler.py").write_text("def handler(event, context): return {}\n")
+    return str(asset)
+
+
+@pytest.fixture(scope="module")
+def template(code_asset) -> Template:
+    app = cdk.App()
+    stack = ChilmanStack(
+        app,
+        "TestStack",
+        code_asset_path=code_asset,
+        model_id="openai.gpt-oss-20b-1:0",
+        hash_secret_parameter="/chilman/hash_secret",
+    )
+    return Template.from_stack(stack)
+
+
+def _keys_table(template: Template) -> dict:
+    tables = template.find_resources("AWS::DynamoDB::Table")
+    for resource in tables.values():
+        if resource["Properties"].get("KeySchema") == [{"AttributeName": "pk", "KeyType": "HASH"}]:
+            return resource
+    raise AssertionError("keys table not found")
+
+
+def _lambda_role_policy_actions(template: Template) -> set[str]:
+    actions: set[str] = set()
+    policies = template.find_resources("AWS::IAM::Policy")
+    for resource in policies.values():
+        for statement in resource["Properties"]["PolicyDocument"]["Statement"]:
+            action = statement.get("Action")
+            if isinstance(action, str):
+                actions.add(action)
+            elif isinstance(action, list):
+                for inner in action:
+                    if isinstance(inner, str):
+                        actions.add(inner)
+    return actions
+
+
+def test_keys_table_point_in_time_recovery_is_off(template: Template) -> None:
+    keys = _keys_table(template)
+    spec = keys["Properties"].get("PointInTimeRecoverySpecification")
+    if spec is not None:
+        assert spec.get("PointInTimeRecoveryEnabled") is False
+
+
+def test_main_table_has_ttl_and_gsi(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::DynamoDB::Table",
+        {
+            "TimeToLiveSpecification": {"AttributeName": "ttl", "Enabled": True},
+            "GlobalSecondaryIndexes": Match.array_with(
+                [
+                    Match.object_like(
+                        {
+                            "IndexName": "user-time-index",
+                            "Projection": {"ProjectionType": "ALL"},
+                        }
+                    )
+                ]
+            ),
+        },
+    )
+
+
+def test_lambda_role_has_no_s3_get_object(template: Template) -> None:
+    actions = _lambda_role_policy_actions(template)
+    assert "s3:GetObject" not in actions
+    assert "s3:*" not in actions
+
+
+def test_lambda_role_cannot_decrypt_archive_key(template: Template) -> None:
+    policies = template.find_resources("AWS::IAM::Policy")
+    archive_keys = template.find_resources("AWS::KMS::Key")
+    archive_logical_ids = [
+        logical_id
+        for logical_id, resource in archive_keys.items()
+        if "archive" in resource["Properties"].get("Description", "").lower()
+    ]
+    assert archive_logical_ids, "archive KMS key not found"
+    archive_id = archive_logical_ids[0]
+
+    for resource in policies.values():
+        document = resource["Properties"]["PolicyDocument"]
+        for statement in document["Statement"]:
+            actions = statement.get("Action")
+            if isinstance(actions, str):
+                actions = [actions]
+            if actions and any("kms:Decrypt" == a for a in actions):
+                resources_field = statement.get("Resource")
+                if not isinstance(resources_field, list):
+                    resources_field = [resources_field]
+                rendered = json.dumps(resources_field)
+                assert archive_id not in rendered, (
+                    f"Lambda policy grants kms:Decrypt on archive key {archive_id}: {statement}"
+                )
+
+
+def test_lambda_timeout_is_28_seconds(template: Template) -> None:
+    template.has_resource_properties("AWS::Lambda::Function", {"Timeout": 28})
+
+
+def test_lambda_handler_is_isolated(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::Lambda::Function", {"Handler": "app.lambda_handler.handler"}
+    )
+
+
+def test_archive_bucket_blocks_public_and_has_lifecycle(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::S3::Bucket",
+        {
+            "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": True,
+                "BlockPublicPolicy": True,
+                "IgnorePublicAcls": True,
+                "RestrictPublicBuckets": True,
+            },
+            "LifecycleConfiguration": {
+                "Rules": Match.array_with(
+                    [Match.object_like({"ExpirationInDays": 365, "Status": "Enabled"})]
+                )
+            },
+        },
+    )
+
+
+def test_lambda_env_names_ssm_parameter(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {
+            "Environment": {
+                "Variables": Match.object_like(
+                    {"CHILMAN_HASH_SECRET_PARAMETER": "/chilman/hash_secret"}
+                )
+            }
+        },
+    )
+
+

@@ -8,10 +8,10 @@ The proxy exposes:
 - `POST /v1/chat/completions` — OpenAI-shaped masked chat. Headers: `Authorization: Bearer <key>`, `X-Chilman-Purpose`, `X-Chilman-User`, optional `X-Chilman-Session`. Body: `{messages, max_tokens?, model?, stream: false}`. Response adds `chilman.masked_counts` and `chilman.unknown_tokens`.
 - `PUT /v1/users/{user_ref}/consents/{purpose}` — grant consent (204).
 - `DELETE /v1/users/{user_ref}/consents/{purpose}` — withdraw consent (204).
-- `GET /v1/users/{user_ref}/events` — list a user's events, scoped to the key's app.
+- `GET /v1/users/{user_ref}/events` — list a user's events, scoped to the key's app. Query params: `limit` (1–200, default 50) and `cursor` (opaque, returned as `next_cursor`).
 - `DELETE /v1/users/{user_ref}` — erase live data. Returns an `ErasureReceipt` naming the sealed archive (legal_hold_1y, kept for 365 days) and the events (audit_trail) under `retained`.
 
-All routes authenticate with `Authorization: Bearer <api_key>`.
+All routes authenticate with `Authorization: Bearer <api_key>`. Every call — chat and admin — consumes one slot from the same per-key, per-minute quota.
 
 Failure codes: 401 bad key, 403 no consent, 422 bad request (bounded body, never echoes input), 429 rate limit, 502 model error or restore failure after the model call, 503 detection, vault, archive or consent failure (nothing sent to the model), 504 model timeout.
 
@@ -26,6 +26,29 @@ One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) the rota
 ```
 
 Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys, and model-dump output are never logged.
+
+## Deploy (CDK, no Docker)
+
+The Lambda package is built up front so CDK never invokes Docker. From `backend/`, run:
+
+```
+uv run python scripts/build_lambda.py
+```
+
+This copies `backend/app/` into `backend/build/lambda/` and installs the runtime wheels there with `pip install --platform manylinux2014_x86_64 --only-binary=:all: --python-version 3.13` for `fastapi`, `pydantic`, `pydantic-settings`, `mangum` and `cryptography`. From `infra/`:
+
+```
+uv run pytest        # stack assertions
+uv run cdk synth     # uses backend/build/lambda as the Lambda asset
+uv run cdk diff      # review before deploying
+uv run cdk deploy    # only after the owner approves the diff
+```
+
+Before the first deploy, create the SSM parameter once with the AWS CLI:
+
+```
+aws ssm put-parameter --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"
+```
 
 ## Local Docker Compose
 

@@ -1,3 +1,7 @@
+import base64
+import json
+import logging
+from dataclasses import dataclass
 from datetime import UTC
 from enum import StrEnum
 from typing import Any
@@ -12,6 +16,9 @@ from app.detect.types import IdentifierType
 USER_TIME_INDEX = "user-time-index"
 # Fixed width, so that string order in the sort keys is time order.
 _TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
+
+_BLOCK_REASON_VALUES = {reason.value for reason in BlockReason}
+_logger = logging.getLogger("chilman.events")
 
 
 class Outcome(StrEnum):
@@ -35,6 +42,29 @@ class Event(BaseModel):
     latency_ms: int
     input_tokens: int
     output_tokens: int
+
+
+@dataclass
+class EventPage:
+    events: list[Event]
+    next_cursor: str | None
+
+
+def _coerce_item(item: dict[str, Any]) -> dict[str, Any]:
+    raw = {name: item.get(name) for name in Event.model_fields}
+    block_reason = raw.get("block_reason")
+    if block_reason is not None and block_reason not in _BLOCK_REASON_VALUES:
+        _logger.warning("unknown block_reason dropped: %s", block_reason)
+        raw["block_reason"] = None
+    return raw
+
+
+def _encode_cursor(key: dict[str, Any]) -> str:
+    return base64.urlsafe_b64encode(json.dumps(key, sort_keys=True).encode()).decode()
+
+
+def _decode_cursor(cursor: str) -> dict[str, Any]:
+    return json.loads(base64.urlsafe_b64decode(cursor.encode()).decode())
 
 
 class EventStore:
@@ -63,10 +93,33 @@ class EventStore:
         events: list[Event] = []
         while True:
             response = self._table.query(**query)
-            events.extend(
-                Event.model_validate({name: item.get(name) for name in Event.model_fields})
-                for item in response["Items"]
-            )
+            events.extend(Event.model_validate(_coerce_item(item)) for item in response["Items"])
             if "LastEvaluatedKey" not in response:
                 return events
             query["ExclusiveStartKey"] = response["LastEvaluatedKey"]
+
+    def page_for_user(
+        self,
+        user_hash: str,
+        app_id: str,
+        limit: int,
+        cursor: str | None,
+    ) -> EventPage:
+        query: dict[str, Any] = {
+            "IndexName": USER_TIME_INDEX,
+            "KeyConditionExpression": Key("gsi_pk").eq(f"USER#{user_hash}"),
+            "FilterExpression": "app_id = :app_id",
+            "ExpressionAttributeValues": {":app_id": app_id},
+            "ScanIndexForward": True,
+            "Limit": limit,
+        }
+        if cursor:
+            try:
+                query["ExclusiveStartKey"] = _decode_cursor(cursor)
+            except (ValueError, json.JSONDecodeError) as exc:
+                raise ValueError("bad_cursor") from exc
+        response = self._table.query(**query)
+        events = [Event.model_validate(_coerce_item(item)) for item in response["Items"]]
+        last_key = response.get("LastEvaluatedKey")
+        next_cursor = _encode_cursor(last_key) if last_key else None
+        return EventPage(events=events, next_cursor=next_cursor)

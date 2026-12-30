@@ -16,6 +16,7 @@ These rules apply to all code in this repository.
 | `CHILMAN_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |
+| `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda (for example `/chilman/hash_secret`); the handler reads it with `WithDecryption=True` and populates `CHILMAN_HASH_SECRET` before FastAPI starts. Empty locally. |
 
 - Never commit `.env`. Keep `.env.example` with the same keys and no secret values.
 - No AWS access keys in `.env`. Use the CLI sign-in locally and IAM roles on AWS.

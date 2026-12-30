@@ -1,0 +1,18 @@
+[project]
+name = "chilman-infra"
+version = "0.1.0"
+description = "Chilman AWS CDK infrastructure"
+requires-python = ">=3.13"
+dependencies = [
+    "aws-cdk-lib>=2.170.0",
+    "constructs>=10.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

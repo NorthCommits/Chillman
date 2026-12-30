@@ -88,7 +88,7 @@ web/                 landing, docs, console, playground
 | `POST /v1/chat/completions` | Masked chat, OpenAI-compatible |
 | `PUT /v1/users/{id}/consents/{purpose}` | Record consent |
 | `DELETE /v1/users/{id}/consents/{purpose}` | Withdraw consent |
-| `GET /v1/users/{id}/events` | Evidence for that user, no raw values |
+| `GET /v1/users/{id}/events` | Evidence for that user, no raw values; `?limit=1..200` (default 50) and `?cursor=<opaque>` paginate the user-time index |
 | `DELETE /v1/users/{id}` | Erase live data and return a receipt |
 | `POST /v1/playground/run` | Original, masked and restored text; stores nothing |
 | `GET /v1/health` | Health check |
@@ -96,7 +96,9 @@ web/                 landing, docs, console, playground
 | /console/apps/{app}/stats, events and erasure | Normal console screens (Cognito sign-in) |
 | POST /agent (separate function URL) | AG-UI event stream |
 
-Chat calls carry `Authorization: Bearer <key>`, `X-Chilman-User`, `X-Chilman-Purpose` and an optional `X-Chilman-Session`. `X-Chilman-User` and the `{user_ref}` path parameter accept letters, digits, `_`, `-` and `.`, up to 128 characters. `X-Chilman-Purpose`, `X-Chilman-Session` and the `{purpose}` path parameter match `^[a-z0-9-]{1,64}$`. The admin routes (`PUT`/`DELETE` consents, `GET` events, `DELETE` user) take the api key in `Authorization: Bearer` too; everything is scoped to the key's app. The scoreboard is a static file published with the playground.
+Chat calls carry `Authorization: Bearer <key>`, `X-Chilman-User`, `X-Chilman-Purpose` and an optional `X-Chilman-Session`. `X-Chilman-User` and the `{user_ref}` path parameter accept letters, digits, `_`, `-` and `.`, up to 128 characters. `X-Chilman-Purpose`, `X-Chilman-Session` and the `{purpose}` path parameter match `^[a-z0-9-]{1,64}$`. The admin routes (`PUT`/`DELETE` consents, `GET` events, `DELETE` user) take the api key in `Authorization: Bearer` too; everything is scoped to the key's app. Every admin call consumes one slot in the same per-key, per-minute quota as a chat call, so a key cannot sidestep its limit by hitting consent, events or erasure. The scoreboard is a static file published with the playground.
+
+Events reads from an older row with a `block_reason` value that is no longer in the current enum are tolerated: the proxy logs a warning and returns the row with `block_reason: null` rather than failing the request, so a forward-rolled DDB row cannot break a user's history fetch.
 
 **Data model** (DynamoDB). `{u}` is a keyed hash of the app and user id, so raw ids are not stored.
 
@@ -188,6 +190,12 @@ The server uses Pydantic AI’s [AG-UI adapter](https://github.com/pydantic/pyda
 ## Deployment, testing and build order
 
 **Deployment.** Python CDK creates everything in `ap-south-1`. The default model is [gpt-oss-20b](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html) (`openai.gpt-oss-20b-1:0`), held in settings. Its response from Mumbai is checked first.
+
+**Lambda packaging without Docker.** `backend/scripts/build_lambda.py` is the only build step: it copies `backend/app/` into `backend/build/lambda/` and runs `pip install --target backend/build/lambda --platform manylinux2014_x86_64 --only-binary=:all: --implementation cp --python-version 3.13` for the runtime packages (`fastapi`, `pydantic`, `pydantic-settings`, `mangum`, `cryptography`). The script is run before `cdk synth` or `cdk deploy`. The stack's Lambda uses `Code.from_asset("backend/build/lambda")`, so CDK never invokes Docker bundling. The Lambda's runtime is `python3.13`; its handler is `app.lambda_handler.handler`, kept isolated from `app.main` so the import does not read settings before the SSM load. The function's timeout is 28 seconds, so it fails just before API Gateway's 30-second cap while still fitting the 2 + 25 second model budget.
+
+**Hash secret in SSM.** On Lambda, the HMAC secret lives in SSM Parameter Store as a `SecureString`, created once by the CLI (for example `aws ssm put-parameter --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"`). The stack sets `CHILMAN_HASH_SECRET_PARAMETER` on the function; `app.lambda_handler` reads the parameter with `WithDecryption=True` and writes the value into `CHILMAN_HASH_SECRET` before the FastAPI app is imported, so `Settings` can finish validation without the plaintext ever appearing in CloudFormation output or the function's environment variables. The Lambda role has `ssm:GetParameter` on exactly that parameter. Locally the value stays in `backend/.env`.
+
+**Archive isolation in IAM.** The Lambda role is granted `s3:PutObject` on the archive bucket and `kms:Encrypt`/`kms:GenerateDataKey` on the archive key as separate statements, not through `bucket.grant_put` (which would also grant `kms:Decrypt`). The role has no `s3:GetObject` and no `kms:Decrypt` on the archive key. The main-table GSI (`user-time-index`), TTL on the `ttl` attribute for quota rows, keys-table point-in-time recovery off, the archive bucket's public-access block and 365-day lifecycle rule, and these two archive-isolation rules are all covered by `infra/tests/test_stack.py`.
 
 **Testing**
 
