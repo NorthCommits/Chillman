@@ -32,9 +32,8 @@ class OpenAICompatibleModelClient:
             response = self._client.chat.completions.create(
                 model=self._model_id,
                 messages=payload,
-                max_tokens=max_output_tokens,
+                max_completion_tokens=max_output_tokens,
                 stream=False,
-                extra_body={"include_reasoning": False, "reasoning_format": "hidden"},
             )
         except (openai.APITimeoutError, openai.APIConnectionError) as error:
             code = _extract_code(error)

@@ -85,16 +85,22 @@ def test_reasoning_field_is_ignored() -> None:
     assert "hidden thoughts" not in reply.text
 
 
-def test_include_reasoning_is_disabled_in_request() -> None:
+_STANDARD_PARAMS = {"model", "messages", "max_completion_tokens", "stream"}
+
+
+def test_only_standard_chat_completions_parameters_are_sent() -> None:
     fake = FakeCompletions(_response("hello"))
     complete(fake)
     [call] = fake.calls
+    assert set(call) == _STANDARD_PARAMS
     assert call["model"] == MODEL_ID
     assert call["stream"] is False
-    assert call["max_tokens"] == 512
-    extra = call["extra_body"]
-    assert extra["include_reasoning"] is False
-    assert extra["reasoning_format"] == "hidden"
+    assert call["max_completion_tokens"] == 512
+    assert call["messages"] == [{"role": "user", "content": PROMPT}]
+    assert "extra_body" not in call
+    assert "max_tokens" not in call
+    assert "include_reasoning" not in call
+    assert "reasoning_format" not in call
 
 
 def test_empty_content_with_reasoning_raises_empty_output() -> None:
