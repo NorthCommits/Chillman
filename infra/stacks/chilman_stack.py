@@ -32,6 +32,7 @@ class ChilmanStack(Stack):
         provider: str = "openai_compatible",
         llm_base_url: str | None = None,
         llm_api_key_parameter: str | None = None,
+        web_origin: str | None = None,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -184,10 +185,20 @@ class ChilmanStack(Stack):
         lambda_integration = apigw_integrations.HttpLambdaIntegration(
             "LambdaIntegration", handler=function
         )
+        cors_preflight = (
+            apigw.CorsPreflightOptions(
+                allow_origins=[web_origin],
+                allow_methods=[apigw.CorsHttpMethod.POST],
+                allow_headers=["content-type"],
+            )
+            if web_origin
+            else None
+        )
         http_api = apigw.HttpApi(
             self,
             "HttpApi",
             default_integration=lambda_integration,
+            cors_preflight=cors_preflight,
         )
         playground_routes = http_api.add_routes(
             path="/v1/playground/run",

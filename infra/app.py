@@ -4,9 +4,11 @@ from pathlib import Path
 import aws_cdk as cdk
 
 from stacks.chilman_stack import ChilmanStack
+from stacks.web_stack import ChilmanWebStack
 
 INFRA_DIR = Path(__file__).resolve().parent
 BUILD_DIR = INFRA_DIR.parent / "backend" / "build" / "lambda"
+WEB_DIST_DIR = INFRA_DIR.parent / "web" / "dist"
 
 STACK_REGION = "ap-south-1"
 DEFAULT_PROVIDER = "openai_compatible"
@@ -31,6 +33,21 @@ llm_api_key_parameter = os.environ.get(
 )
 
 app = cdk.App()
+env = cdk.Environment(
+    account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
+    region=STACK_REGION,
+)
+
+web_origin: str | None = None
+if WEB_DIST_DIR.exists():
+    web_stack = ChilmanWebStack(
+        app,
+        "ChilmanWebStack",
+        dist_path=str(WEB_DIST_DIR),
+        env=env,
+    )
+    web_origin = f"https://{web_stack.distribution.domain_name}"
+
 ChilmanStack(
     app,
     "ChilmanStack",
@@ -41,9 +58,7 @@ ChilmanStack(
     provider=provider,
     llm_base_url=llm_base_url,
     llm_api_key_parameter=llm_api_key_parameter,
-    env=cdk.Environment(
-        account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
-        region=STACK_REGION,
-    ),
+    web_origin=web_origin,
+    env=env,
 )
 app.synth()

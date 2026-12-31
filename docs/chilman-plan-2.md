@@ -116,7 +116,7 @@ If CloudFront is refused, stop and ask before Task 6.
 
 **Interfaces:**
 - Consumes: `Sample`, `Split`, `Language`, `is_valid_aadhaar`
-- Produces: `make_value(identifier_type: IdentifierType, rng: random.Random, style: str) -> str`; `fill(template: str, language: Language, rng: random.Random) -> tuple[str, list[Detection]]` with placeholders like `{PAN}`; `load_dataset(path: Path) -> list[Sample]`; `test_split_sha256(path: Path) -> str`; `python -m bench.dataset.generate` and `python -m bench.dataset.freeze` (writes `data/test.sha256`)
+- Produces: `make_value(identifier_type: IdentifierType, rng: random.Random, style: str) -> str`; `fill(template: str, language: Language, rng: random.Random) -> tuple[str, list[Detection]]` with placeholders like `{PAN}`; `load_dataset(path: Path) -> list[Sample]`; `test_split_sha256(path: Path) -> str`; `python -m bench.dataset.generate` and `python -m bench.dataset.freeze` (writes `data/test.sha256`); `python -m bench.dataset.review` (writes `backend/bench/.cache/review.md`, grouping every message by split then language and listing each labelled value with its type)
 
 - [ ] **Step 1:** Write tests:
 
