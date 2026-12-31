@@ -353,6 +353,47 @@ def test_default_stage_depends_on_playground_route(template: Template) -> None:
     )
 
 
+@pytest.fixture(scope="module")
+def cors_template(code_asset) -> Template:
+    app = cdk.App()
+    stack = ChilmanStack(
+        app,
+        "CorsStack",
+        code_asset_path=code_asset,
+        model_id="openai.gpt-oss-20b-1:0",
+        hash_secret_parameter="/chilman/hash_secret",
+        model_region="ap-south-1",
+        provider="bedrock",
+        web_origin="https://example.com",
+        env=cdk.Environment(account="111111111111", region="ap-south-1"),
+    )
+    return Template.from_stack(stack)
+
+
+def test_http_api_has_cors_for_given_web_origin(cors_template: Template) -> None:
+    cors_template.has_resource_properties(
+        "AWS::ApiGatewayV2::Api",
+        {
+            "CorsConfiguration": Match.object_like(
+                {
+                    "AllowOrigins": ["https://example.com"],
+                    "AllowMethods": Match.array_with(["POST"]),
+                    "AllowHeaders": Match.array_with(["content-type"]),
+                }
+            )
+        },
+    )
+
+
+def test_http_api_has_no_cors_without_web_origin(template: Template) -> None:
+    apis = template.find_resources("AWS::ApiGatewayV2::Api")
+    assert apis, "no HttpApi in template"
+    for resource in apis.values():
+        assert "CorsConfiguration" not in resource["Properties"], (
+            f"HttpApi has CorsConfiguration when web_origin is None: {resource['Properties']}"
+        )
+
+
 def test_openai_provider_lambda_env_names_llm_fields(openai_template: Template) -> None:
     openai_template.has_resource_properties(
         "AWS::Lambda::Function",

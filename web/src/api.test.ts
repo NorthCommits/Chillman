@@ -52,4 +52,22 @@ describe("runPlayground", () => {
     const result = await runPlayground("x", false);
     expect(result).toEqual({ kind: "error", status: 500 });
   });
+
+  it("uses a relative path when VITE_API_URL is empty, so the Vite dev proxy can handle it", async () => {
+    vi.stubEnv("VITE_API_URL", "");
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    await runPlayground("x", false);
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe("/v1/playground/run");
+    vi.unstubAllEnvs();
+  });
+
+  it("uses VITE_API_URL as the base when set, for production builds", async () => {
+    vi.stubEnv("VITE_API_URL", "https://api.example");
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    await runPlayground("x", false);
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.example/v1/playground/run");
+    vi.unstubAllEnvs();
+  });
 });

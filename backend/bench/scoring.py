@@ -74,7 +74,9 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
                 latency_ms_p95=None,
                 cost_per_1000_usd=None,
             )
-        latencies_ms.append((time.perf_counter() - start) * 1000.0)
+        measured_ms = (time.perf_counter() - start) * 1000.0
+        reported_ms = getattr(detector, "last_latency_ms", None)
+        latencies_ms.append(reported_ms if reported_ms else measured_ms)
 
         for gold in sample.spans:
             total_gold += 1

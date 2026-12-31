@@ -116,7 +116,7 @@ If CloudFront is refused, stop and ask before Task 6.
 
 **Interfaces:**
 - Consumes: `Sample`, `Split`, `Language`, `is_valid_aadhaar`
-- Produces: `make_value(identifier_type: IdentifierType, rng: random.Random, style: str) -> str`; `fill(template: str, language: Language, rng: random.Random) -> tuple[str, list[Detection]]` with placeholders like `{PAN}`; `load_dataset(path: Path) -> list[Sample]`; `test_split_sha256(path: Path) -> str`; `python -m bench.dataset.generate` and `python -m bench.dataset.freeze` (writes `data/test.sha256`)
+- Produces: `make_value(identifier_type: IdentifierType, rng: random.Random, style: str) -> str`; `fill(template: str, language: Language, rng: random.Random) -> tuple[str, list[Detection]]` with placeholders like `{PAN}`; `load_dataset(path: Path) -> list[Sample]`; `test_split_sha256(path: Path) -> str`; `python -m bench.dataset.generate` and `python -m bench.dataset.freeze` (writes `data/test.sha256`); `python -m bench.dataset.review` (writes `backend/bench/.cache/review.md`, grouping every message by split then language and listing each labelled value with its type)
 
 - [ ] **Step 1:** Write tests:
 
@@ -264,9 +264,11 @@ Read `backend/bench/data/dataset.jsonl`, check the messages and labels, and ask 
 ### Task 9: Scored run, publish and deploy
 
 - [ ] Confirm `test.sha256` is committed.
-- [ ] Owner runs `uv run --group bench python -m bench.run --split test --output ../web/public/results.json`.
+- [ ] Owner runs the tune pass first: `uv run --group bench python -m bench.run --split tune --output backend/bench/.cache/results.tune.json`.
+- [ ] Owner runs the scored pass: `uv run --group bench python -m bench.run --split test --output ../web/public/results.json`.
 - [ ] Check every `not_run` reason and list the misses in `docs/benchmark.md`. Report targets that were missed.
 - [ ] Update `README.md` and `docs/technical-design.md`.
 - [ ] All tests, then commit and PR.
+- [ ] Before any `cdk diff` or `cdk deploy`: rebuild the web bundle with the API Gateway URL in `VITE_API_URL` (`cd web && VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com npm run build`). The CloudFront stack reads `web/dist` at synth time, so a stale or default-URL bundle gets shipped silently.
 - [ ] After merge: build the Lambda and web app, show `cdk diff --method=template --all`, wait for the owner's approval, then `cdk deploy --method=direct --all`.
 - [ ] Verify the live playground with a fake PAN and confirm the logs do not contain it.
