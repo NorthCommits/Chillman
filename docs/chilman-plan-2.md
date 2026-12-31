@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.13, uv, pytest, FastAPI, Presidio, boto3, Pydantic AI, AWS CDK, React, Vite, TypeScript, Vitest.
 
-**Spec:** `docs/plan-2-design.md`
+**Spec:** `docs/chilman-plan-2-design.md`
 
 ## Global Constraints
 

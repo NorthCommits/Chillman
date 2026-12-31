@@ -307,6 +307,27 @@ def test_bedrock_provider_ssm_only_covers_hash_secret(template: Template) -> Non
     assert not any("llm_api_key" in item for item in rendered)
 
 
+def test_playground_route_exists(template: Template) -> None:
+    routes = template.find_resources("AWS::ApiGatewayV2::Route")
+    keys = [resource["Properties"].get("RouteKey") for resource in routes.values()]
+    assert "POST /v1/playground/run" in keys
+
+
+def test_default_stage_has_per_route_playground_throttle(template: Template) -> None:
+    stages = template.find_resources("AWS::ApiGatewayV2::Stage")
+    default_stages = [
+        resource for resource in stages.values()
+        if resource["Properties"].get("StageName") == "$default"
+    ]
+    assert len(default_stages) == 1
+    route_settings = default_stages[0]["Properties"].get("RouteSettings")
+    assert route_settings is not None
+    entry = route_settings.get("POST /v1/playground/run")
+    assert entry is not None
+    assert entry["ThrottlingRateLimit"] == 2
+    assert entry["ThrottlingBurstLimit"] == 5
+
+
 def test_openai_provider_lambda_env_names_llm_fields(openai_template: Template) -> None:
     openai_template.has_resource_properties(
         "AWS::Lambda::Function",

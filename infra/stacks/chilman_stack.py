@@ -14,6 +14,9 @@ ARCHIVE_RETENTION_DAYS = 365
 LOG_RETENTION_DAYS = logs.RetentionDays.ONE_MONTH
 API_THROTTLE_RATE_PER_SECOND = 50
 API_THROTTLE_BURST = 100
+PLAYGROUND_ROUTE_KEY = "POST /v1/playground/run"
+PLAYGROUND_THROTTLE_RATE_PER_SECOND = 2
+PLAYGROUND_THROTTLE_BURST = 5
 
 
 class ChilmanStack(Stack):
@@ -178,17 +181,30 @@ class ChilmanStack(Stack):
             )
         )
 
+        lambda_integration = apigw_integrations.HttpLambdaIntegration(
+            "LambdaIntegration", handler=function
+        )
         http_api = apigw.HttpApi(
             self,
             "HttpApi",
-            default_integration=apigw_integrations.HttpLambdaIntegration(
-                "LambdaIntegration", handler=function
-            ),
+            default_integration=lambda_integration,
+        )
+        http_api.add_routes(
+            path="/v1/playground/run",
+            methods=[apigw.HttpMethod.POST],
+            integration=lambda_integration,
         )
         default_stage = http_api.default_stage.node.default_child
         default_stage.default_route_settings = apigw.CfnStage.RouteSettingsProperty(
             throttling_rate_limit=API_THROTTLE_RATE_PER_SECOND,
             throttling_burst_limit=API_THROTTLE_BURST,
+        )
+        default_stage.add_property_override(
+            f"RouteSettings.{PLAYGROUND_ROUTE_KEY}",
+            {
+                "ThrottlingRateLimit": PLAYGROUND_THROTTLE_RATE_PER_SECOND,
+                "ThrottlingBurstLimit": PLAYGROUND_THROTTLE_BURST,
+            },
         )
 
         self.main_table = main_table

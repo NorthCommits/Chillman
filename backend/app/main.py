@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
 from app.api.chat import router as chat_router
+from app.api.playground import router as playground_router
 from app.api.users import router as users_router
 from app.core.errors import ChilmanError
 from app.core.logging import LogFields, configure_logging, safe_log
@@ -110,6 +111,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(chat_router)
+    app.include_router(playground_router)
     app.include_router(users_router)
 
     return app
