@@ -151,7 +151,21 @@ Copy `backend/.env.example` to `backend/.env` and fill the values. `CHILMAN_LLM_
 
 ### AWS resources
 
-The backend needs real DynamoDB tables (`chilman-main`, `chilman-keys`), two KMS keys and an S3 bucket to run against anything except the test suite. Create them with the CDK deploy below. The stack does not publish the created ids as CloudFormation outputs; look them up after deploy (for example `aws dynamodb list-tables --region ap-south-1`, `aws kms list-aliases --region ap-south-1`, `aws s3 ls`) and paste them into `backend/.env` under `CHILMAN_KMS_KEY_ID`, `CHILMAN_ARCHIVE_KMS_KEY_ID` and `CHILMAN_ARCHIVE_BUCKET`.
+The backend needs real DynamoDB tables, two KMS keys and an S3 bucket to run against anything except the test suite. Create them with the CDK deploy below. The stack does not publish the created ids as CloudFormation outputs; list them after deploy:
+
+```
+aws cloudformation list-stack-resources --stack-name ChilmanStack --region ap-south-1
+```
+
+Copy the physical ids into `backend/.env`:
+
+| Logical id | Environment variable |
+|---|---|
+| `MainTable` | `CHILMAN_MAIN_TABLE` |
+| `KeysTable` | `CHILMAN_KEYS_TABLE` |
+| `UserDataKey` | `CHILMAN_KMS_KEY_ID` |
+| `ArchiveKey` | `CHILMAN_ARCHIVE_KMS_KEY_ID` |
+| `ArchiveBucket` | `CHILMAN_ARCHIVE_BUCKET` |
 
 If you sign in with `aws login`, boto3 needs the CRT provider. `boto3[crt]` is in the dev dependency group, so a plain `uv sync` picks it up. Standalone scripts need the extra explicitly:
 
@@ -235,12 +249,7 @@ Both Python suites run on moto and need no AWS access.
 
 ## Deploy with CDK
 
-CDK never invokes Docker. The Lambda package is built up front. The web bundle has to be built with the API Gateway URL in `VITE_API_URL`, because the CloudFront stack copies `web/dist` at synth time and a bundle without that variable talks to no backend.
-
-```
-cd backend && uv run python scripts/build_lambda.py
-cd web     && VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com npm run build
-```
+CDK never invokes Docker. The deploy is two passes because the web bundle has to know the API Gateway URL before it is built: `ChilmanWebStack` copies `web/dist` at synth time, and a bundle without `VITE_API_URL` points at nothing. `ChilmanStack` sets a CORS rule on the API that allows the CloudFront origin only when `web/dist` is present at synth; synthesising later without `web/dist` removes that CORS rule.
 
 Put the two SSM SecureStrings once before the first deploy (names match `CHILMAN_HASH_SECRET_PARAMETER` and `CHILMAN_LLM_API_KEY_PARAMETER`):
 
@@ -249,16 +258,28 @@ aws ssm put-parameter --region ap-south-1 --name /chilman/hash_secret --type Sec
 aws ssm put-parameter --region ap-south-1 --name /chilman/llm_api_key --type SecureString --value "<groq-key>"
 ```
 
-Then from `infra/`:
+First deploy, from the repo root:
 
 ```
-uv sync
-uv run pytest
-uv run cdk synth --all
-uv run cdk deploy --all
+# 1. Build the Lambda bundle.
+cd backend && uv run python scripts/build_lambda.py && cd ..
+
+# 2. Deploy the backend only, with no web/dist on disk yet.
+cd infra && uv sync && uv run pytest && uv run cdk deploy ChilmanStack && cd ..
+
+# 3. Read the API Gateway URL.
+aws apigatewayv2 get-apis --region ap-south-1 --query "Items[].ApiEndpoint"
+
+# 4. Build the web bundle with that URL.
+cd web && VITE_API_URL=<api-endpoint-from-step-3> npm run build && cd ..
+
+# 5. Deploy both stacks; this time ChilmanWebStack is synthesised and ChilmanStack picks up the CORS rule for the CloudFront origin.
+cd infra && uv run cdk deploy --all
 ```
 
-The backend stack provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. The web stack provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`; it is only synthesised when `web/dist` is present on disk. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs.
+Later deploys can skip steps 3 and 4 as long as `web/dist` stays on disk with a bundle that still points at the right API URL. Running `cdk deploy --all` with `web/dist` missing redeploys `ChilmanStack` without CORS and removes `ChilmanWebStack`.
+
+`ChilmanStack` provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. `ChilmanWebStack` provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs; use the `aws cloudformation list-stack-resources` command from the local-setup section to look them up.
 
 ## Project layout
 
