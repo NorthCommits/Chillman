@@ -322,7 +322,7 @@ def test_chilman_error_log_carries_aws_code_without_message(
     fake_model.raise_on_call = ModelFailedError(
         status_code=502,
         reason="model_error",
-        aws_error_code="ValidationException",
+        provider_error_code="ValidationException",
     )
     response = app_client.post(
         "/v1/chat/completions",
@@ -336,7 +336,7 @@ def test_chilman_error_log_carries_aws_code_without_message(
     chilman_error_lines = [line for line in out.splitlines() if "chilman_error" in line]
     assert chilman_error_lines, out
     line = chilman_error_lines[-1]
-    assert "aws_error_code=ValidationException" in line
+    assert "provider_error_code=ValidationException" in line
     assert "exception_class=ModelFailedError" in line
     assert "status=502" in line
     assert body_sentinel not in line

@@ -23,8 +23,10 @@ def _set_minimal_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CHILMAN_ARCHIVE_BUCKET", "chilman-archive-test")
     monkeypatch.setenv("CHILMAN_MAIN_TABLE", "chilman-main-test")
     monkeypatch.setenv("CHILMAN_KEYS_TABLE", "chilman-keys-test")
-    monkeypatch.setenv("CHILMAN_MODEL_ID", "openai.gpt-oss-20b-1:0")
+    monkeypatch.setenv("CHILMAN_MODEL_ID", "openai/gpt-oss-20b")
     monkeypatch.setenv("AWS_REGION", "ap-south-1")
+    monkeypatch.setenv("CHILMAN_LLM_BASE_URL", "https://llm.example/v1")
+    monkeypatch.setenv("CHILMAN_LLM_API_KEY", "test-llm-key")
 
 
 def test_line_carries_expected_fields(settings: Settings, capsys):
@@ -193,17 +195,17 @@ def test_third_party_warnings_hide_message_text(settings: Settings, capsys):
     assert all("warning body" not in line for line in lines)
 
 
-def test_log_fields_accept_aws_error_code(settings: Settings, capsys):
+def test_log_fields_accept_provider_error_code(settings: Settings, capsys):
     configure_logging(settings)
     logger = logging.getLogger("chilman.test.aws")
     safe_log(logger, logging.WARNING, "chilman_error", LogFields(
         request_id="req-x",
         status=502,
         exception_class="ModelFailedError",
-        aws_error_code="ThrottlingException",
+        provider_error_code="ThrottlingException",
     ))
     [line] = _lines(capsys)
-    assert "aws_error_code=ThrottlingException" in line
+    assert "provider_error_code=ThrottlingException" in line
 
 
 def test_request_completed_log_uses_route_template(tmp_path, monkeypatch, capfd):

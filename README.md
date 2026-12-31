@@ -17,7 +17,8 @@ Honest snapshot on 2026-12-31.
 | Core proxy: detect, tokenise, consent, vault, archive, events, restore | Built and tested |
 | OpenAI-shaped chat route, admin routes (consent, events, erasure) | Built and tested |
 | Structured logging, local Docker Compose | Built |
-| AWS CDK stack and Lambda packaging (no Docker) | Deployed to `ap-south-1`; model calls blocked pending AWS Bedrock access |
+| AWS CDK stack and Lambda packaging (no Docker) | Deployed to `ap-south-1` |
+| LLM provider | OpenAI-compatible by default (Groq's `openai/gpt-oss-20b` at `https://api.groq.com/openai/v1`); AWS Bedrock is wired up but its own account-level access is still pending |
 | Benchmark, playground, scoreboard | Not built |
 | Red-team agent, website, console, generative UI | Not built |
 
@@ -33,7 +34,7 @@ Every check that can reject a request runs before the model is called. If detect
 2. Consent for this user and purpose (403 on withdrawal).
 3. Detect and tokenise every message, including the system prompt.
 4. Save the token mappings in the vault and write a sealed copy to the archive.
-5. Call the Bedrock model with masked text only, with an output cap.
+5. Call the configured model with masked text only, with an output cap. The provider is selected by `CHILMAN_MODEL_PROVIDER`: `openai_compatible` (default) uses the openai SDK against `CHILMAN_LLM_BASE_URL`; `bedrock` uses the AWS SDK against a model in `CHILMAN_MODEL_REGION`.
 6. Restore tokens in the reply, write an event with counts and outcome, return the reply.
 
 Blocked and failed calls from a known key also write an event, so events are the single audit record.
@@ -54,7 +55,7 @@ Detection is rule-based. Each rule sits in `backend/app/detect/rules.py` with te
 
 **Not masked.** Names and addresses are not detected. If the user writes a name, the model sees the name. This is a P1 item in `docs/PRD.md`. Over-masking is preferred over under-masking, so tokens from user-typed text that look like `<PAN_1>` are preserved and surfaced in `unknown_tokens`.
 
-**Where the data goes.** By default everything stays in `ap-south-1` (Mumbai) and the model is called there too. The optional `CHILMAN_MODEL_REGION` setting switches the Bedrock client's region only. When it is a region outside India, such as `us-west-2`, the masked prompt leaves India: identifiers that the rules caught are tokenised, but names and addresses are not and would travel in cleartext. DynamoDB, KMS, S3 and SSM always stay on `AWS_REGION`.
+**Where the data goes.** Data at rest (DynamoDB, KMS, S3, SSM) is in `ap-south-1` (Mumbai) and always stays on `AWS_REGION`. The LLM is called wherever `CHILMAN_MODEL_PROVIDER` points. The default is `openai_compatible` with Groq (`https://api.groq.com/openai/v1`), which runs inference in the US: masked prompts leave India to reach it. Identifiers caught by the rules are tokenised, but names and addresses are not and would travel in cleartext. `CHILMAN_MODEL_PROVIDER=bedrock` uses AWS Bedrock in `CHILMAN_MODEL_REGION` instead; keeping that at `ap-south-1` keeps prompts in India, and a non-India value (for example `us-west-2`) has the same cross-border effect as the Groq path.
 
 ## API
 
@@ -154,7 +155,11 @@ Copy `backend/.env.example` to `backend/.env` and fill the values. Keys and what
 |---|---|
 | `AWS_PROFILE` | Local profile name. Lambda leaves this unset and uses its role |
 | `AWS_REGION` | `ap-south-1` for the main deployment |
-| `CHILMAN_MODEL_ID` | `openai.gpt-oss-20b-1:0` |
+| `CHILMAN_MODEL_PROVIDER` | `openai_compatible` (default) or `bedrock` |
+| `CHILMAN_MODEL_ID` | Model id for the active provider. Groq: `openai/gpt-oss-20b`. Bedrock: `openai.gpt-oss-20b-1:0` |
+| `CHILMAN_LLM_BASE_URL` | Required when provider is `openai_compatible`. Groq: `https://api.groq.com/openai/v1` |
+| `CHILMAN_LLM_API_KEY` | Required when provider is `openai_compatible`. Set locally. Never logged |
+| `CHILMAN_LLM_API_KEY_PARAMETER` | SSM SecureString name for the LLM API key on Lambda. Empty locally |
 | `CHILMAN_MAIN_TABLE` | Main DynamoDB table name |
 | `CHILMAN_KEYS_TABLE` | Keys table name |
 | `CHILMAN_HASH_SECRET` | 64-hex secret for the user-id HMAC. Generate with `openssl rand -hex 32` |
@@ -206,15 +211,15 @@ One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) a rotati
 2026-12-29 13:51:25 UTC  INFO    request_completed  route=/v1/chat/completions status=200 duration=30ms request_id=084dfcc77d4b4f03
 ```
 
-Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `aws_error_code`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys and model-dump output are never logged. The only emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields, so there is no free-text slot.
+Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `provider_error_code`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys and model-dump output are never logged. The only emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields, so there is no free-text slot.
 
-On a model error, the `chilman_error` line carries only the AWS error code (for example `aws_error_code=ThrottlingException`), never the AWS error message, which can quote the request body. The HTTP response stays a plain `{"error": "proxy_error", "reason": "model_error", "request_id": ...}`. Third-party loggers are kept at `WARNING`: `mangum` and `botocore` `INFO` lines are not emitted, and when they do fire a warning, the handler prints `unstructured logger=<name>` without the message body.
+On a model error, the `chilman_error` line carries only a status or error code from the provider (for example `provider_error_code=429` from the OpenAI-compatible client, or `provider_error_code=ThrottlingException` from the Bedrock client), never the provider's error message, which can quote the request body. The HTTP response stays a plain `{"error": "proxy_error", "reason": "model_error", "request_id": ...}`. Third-party loggers are kept at `WARNING` so their INFO never fires: `mangum`, `botocore`, `openai`, `httpx`, `httpx2`, `httpcore`. When one does log at warning, the handler prints `unstructured logger=<name>` without the message body.
 
 ## Docker Compose
 
 The proxy runs on AWS Lambda in production. The Compose stack is for local backend development only: it builds the backend image, runs it with Uvicorn and writes logs to a host-visible folder. Dev dependencies, including `boto3[crt]`, are included in the Compose image so the container can use short-lived `aws login` credentials from the mounted `~/.aws`.
 
-Run these yourself; this project's conventions forbid an agent from starting or stopping containers, so Claude leaves these to you:
+This project's conventions forbid an agent from starting or stopping containers; run these yourself:
 
 ```
 docker compose up --build
@@ -252,11 +257,14 @@ uv run python scripts/build_lambda.py
 
 This copies `backend/app/` into `backend/build/lambda/` and installs the runtime packages there. It uses `uv export --no-dev --no-emit-project --no-hashes --prune boto3 --prune uvicorn` to pin from `uv.lock`, then `uv pip install --target backend/build/lambda --python-platform x86_64-manylinux2014 --python-version 3.13 --requirement requirements.txt`. `boto3` is skipped because the Lambda runtime provides it; `uvicorn` because Mangum replaces it.
 
-Before the first deploy, create the hash secret once in SSM Parameter Store with the AWS CLI. The parameter name must match `CHILMAN_HASH_SECRET_PARAMETER` on the function (default `/chilman/hash_secret`):
+Before the first deploy, create the two secrets once in SSM Parameter Store with the AWS CLI. The names must match `CHILMAN_HASH_SECRET_PARAMETER` and (for the openai-compatible provider) `CHILMAN_LLM_API_KEY_PARAMETER` on the function (defaults `/chilman/hash_secret` and `/chilman/llm_api_key`):
 
 ```
 aws ssm put-parameter --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"
+aws ssm put-parameter --name /chilman/llm_api_key --type SecureString --value "<your Groq API key>"
 ```
+
+The stack grants the Lambda role `ssm:GetParameter` on only the parameters its provider needs, and grants `bedrock:InvokeModel` only when `CHILMAN_MODEL_PROVIDER=bedrock`.
 
 Then, from `infra/`:
 
@@ -285,7 +293,7 @@ backend/
     vault/              per-user data keys and token mappings
     archive/            sealed S3 writer (write-only from the app role)
     audit/              event log with pagination
-    llm/                ModelClient interface, Bedrock client
+    llm/                ModelClient interface, Bedrock client, OpenAI-compatible client
   scripts/
     build_lambda.py     Lambda packaging without Docker
     create_api_key.py   Mint an API key for one app

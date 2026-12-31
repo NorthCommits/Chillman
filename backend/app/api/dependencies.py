@@ -22,6 +22,7 @@ from app.core.pipeline import ChatPipeline
 from app.core.settings import Settings, get_settings
 from app.detect.rules import RuleDetector
 from app.llm.client import BedrockModelClient, ModelClient
+from app.llm.openai_compatible import OpenAICompatibleModelClient
 from app.vault.vault import Vault
 
 _SESSION_OR_PURPOSE = re.compile(SESSION_PURPOSE_PATTERN)
@@ -80,10 +81,18 @@ def get_model_client(
     settings: Settings = Depends(get_settings),
     session: boto3.Session = Depends(get_aws_session),
 ) -> ModelClient:
-    return BedrockModelClient(
+    if settings.chilman_model_provider == "bedrock":
+        return BedrockModelClient(
+            model_id=settings.chilman_model_id,
+            session=session,
+            region_name=settings.model_region,
+        )
+    assert settings.chilman_llm_base_url is not None
+    assert settings.chilman_llm_api_key is not None
+    return OpenAICompatibleModelClient(
         model_id=settings.chilman_model_id,
-        session=session,
-        region_name=settings.model_region,
+        base_url=settings.chilman_llm_base_url,
+        api_key=settings.chilman_llm_api_key.get_secret_value(),
     )
 
 

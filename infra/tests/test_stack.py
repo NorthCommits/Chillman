@@ -26,6 +26,7 @@ def template(code_asset) -> Template:
         model_id="openai.gpt-oss-20b-1:0",
         hash_secret_parameter="/chilman/hash_secret",
         model_region="ap-south-1",
+        provider="bedrock",
         env=cdk.Environment(account="111111111111", region="ap-south-1"),
     )
     return Template.from_stack(stack)
@@ -41,6 +42,25 @@ def us_west_template(code_asset) -> Template:
         model_id="openai.gpt-oss-20b-1:0",
         hash_secret_parameter="/chilman/hash_secret",
         model_region="us-west-2",
+        provider="bedrock",
+        env=cdk.Environment(account="111111111111", region="ap-south-1"),
+    )
+    return Template.from_stack(stack)
+
+
+@pytest.fixture(scope="module")
+def openai_template(code_asset) -> Template:
+    app = cdk.App()
+    stack = ChilmanStack(
+        app,
+        "OpenAIStack",
+        code_asset_path=code_asset,
+        model_id="openai/gpt-oss-20b",
+        hash_secret_parameter="/chilman/hash_secret",
+        model_region="ap-south-1",
+        provider="openai_compatible",
+        llm_base_url="https://llm.example/v1",
+        llm_api_key_parameter="/chilman/llm_api_key",
         env=cdk.Environment(account="111111111111", region="ap-south-1"),
     )
     return Template.from_stack(stack)
@@ -251,6 +271,56 @@ def test_no_deprecated_log_retention_custom_resource(template: Template) -> None
     deprecated = template.find_resources("Custom::LogRetention")
     assert not deprecated, (
         f"deprecated logRetention custom resource present: {list(deprecated.keys())}"
+    )
+
+
+def _ssm_parameter_resource_names(template: Template) -> list[str]:
+    names: list[str] = []
+    for resource in template.find_resources("AWS::IAM::Policy").values():
+        for statement in resource["Properties"]["PolicyDocument"]["Statement"]:
+            actions = statement.get("Action")
+            action_list = [actions] if isinstance(actions, str) else (actions or [])
+            if "ssm:GetParameter" not in action_list:
+                continue
+            resources_field = statement.get("Resource")
+            if not isinstance(resources_field, list):
+                resources_field = [resources_field]
+            names.extend(json.dumps(item) for item in resources_field)
+    return names
+
+
+def test_openai_provider_has_no_bedrock_policy(openai_template: Template) -> None:
+    actions = _lambda_role_policy_actions(openai_template)
+    assert "bedrock:InvokeModel" not in actions
+    assert "bedrock:*" not in actions
+
+
+def test_openai_provider_ssm_covers_both_parameters(openai_template: Template) -> None:
+    rendered = _ssm_parameter_resource_names(openai_template)
+    assert any("hash_secret" in item for item in rendered)
+    assert any("llm_api_key" in item for item in rendered)
+
+
+def test_bedrock_provider_ssm_only_covers_hash_secret(template: Template) -> None:
+    rendered = _ssm_parameter_resource_names(template)
+    assert any("hash_secret" in item for item in rendered)
+    assert not any("llm_api_key" in item for item in rendered)
+
+
+def test_openai_provider_lambda_env_names_llm_fields(openai_template: Template) -> None:
+    openai_template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {
+            "Environment": {
+                "Variables": Match.object_like(
+                    {
+                        "CHILMAN_MODEL_PROVIDER": "openai_compatible",
+                        "CHILMAN_LLM_BASE_URL": "https://llm.example/v1",
+                        "CHILMAN_LLM_API_KEY_PARAMETER": "/chilman/llm_api_key",
+                    }
+                )
+            }
+        },
     )
 
 
