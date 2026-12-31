@@ -9,5 +9,7 @@ node_modules/
 .DS_Store
 .chilman-logs/
 backend/build/
+backend/bench/.cache/
 infra/.venv/
 infra/cdk.out/
+web/dist/

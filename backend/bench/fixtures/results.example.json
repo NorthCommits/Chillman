@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-12-31T00:00:00Z",
+  "split": "test",
+  "sample_count": 200,
+  "dataset_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "detectors": [
+    {
+      "name": "chilman_rules",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        {
+          "identifier_type": "PAN",
+          "gold": 40,
+          "caught": 38,
+          "supported": true,
+          "recall": 0.95
+        },
+        {
+          "identifier_type": "AADHAAR",
+          "gold": 40,
+          "caught": 37,
+          "supported": true,
+          "recall": 0.925
+        }
+      ],
+      "by_language": [
+        {"language": "en", "gold": 100, "caught": 94, "recall": 0.94},
+        {"language": "hi", "gold": 50, "caught": 44, "recall": 0.88},
+        {"language": "hinglish", "gold": 50, "caught": 47, "recall": 0.94}
+      ],
+      "recall": 0.925,
+      "recall_any_type": 0.95,
+      "precision": 0.98,
+      "false_alarms": 3,
+      "clean_messages_flagged": 2,
+      "latency_ms_p50": 0.5,
+      "latency_ms_p95": 1.2,
+      "cost_per_1000_usd": 0.0
+    },
+    {
+      "name": "comprehend",
+      "status": "not_run",
+      "reason": "SubscriptionRequiredException",
+      "by_type": [],
+      "by_language": [],
+      "recall": null,
+      "recall_any_type": null,
+      "precision": null,
+      "false_alarms": 0,
+      "clean_messages_flagged": 0,
+      "latency_ms_p50": null,
+      "latency_ms_p95": null,
+      "cost_per_1000_usd": null
+    }
+  ]
+}
