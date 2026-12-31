@@ -1,0 +1,48 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { runPlayground } from "./api";
+
+describe("runPlayground", () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("POSTs JSON with text and use_model, returns ok on 200", async () => {
+    const body = {
+      masked_text: "x",
+      detections: [],
+      reply_masked: null,
+      reply_restored: null,
+      model_error: null,
+    };
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const result = await runPlayground("hello", true);
+    expect(result).toEqual({ kind: "ok", data: body });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ text: "hello", use_model: true });
+  });
+
+  it("returns throttled on 429", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("nope", { status: 429 }));
+    const result = await runPlayground("x", false);
+    expect(result).toEqual({ kind: "throttled" });
+  });
+
+  it("returns error with status on other non-200", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    const result = await runPlayground("x", false);
+    expect(result).toEqual({ kind: "error", status: 500 });
+  });
+});

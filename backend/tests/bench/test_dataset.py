@@ -1,4 +1,5 @@
 import random
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -227,3 +228,34 @@ def test_pii_template_used_at_most_twice() -> None:
 def test_catalogue_minimums() -> None:
     assert len(CLEAN_TEMPLATES) >= 100
     assert len(PII_TEMPLATES) >= 100
+
+
+_LOOKALIKE_DIGITS = re.compile(r"\b\d{10,16}\b")
+_LOOKALIKE_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
+_LOOKALIKE_IFSC = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
+
+
+def has_lookalike(text: str) -> bool:
+    if _LOOKALIKE_DIGITS.search(text):
+        return True
+    if _LOOKALIKE_PAN.search(text):
+        return True
+    if _LOOKALIKE_IFSC.search(text):
+        return True
+    if "@" in text:
+        return True
+    return False
+
+
+def test_clean_lookalike_floor_tune(samples: list) -> None:
+    clean = [s for s in samples if s.split == Split.TUNE and not s.spans]
+    assert clean
+    caught = sum(1 for s in clean if has_lookalike(s.text))
+    assert caught * 2 >= len(clean), f"{caught}/{len(clean)} tune clean carry look-alikes"
+
+
+def test_clean_lookalike_floor_test(samples: list) -> None:
+    clean = [s for s in samples if s.split == Split.TEST and not s.spans]
+    assert clean
+    caught = sum(1 for s in clean if has_lookalike(s.text))
+    assert caught * 2 >= len(clean), f"{caught}/{len(clean)} test clean carry look-alikes"
