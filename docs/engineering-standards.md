@@ -108,3 +108,21 @@ Do one task at a time, in this order:
 ## 14. Containers
 
 Claude never starts or stops Docker containers, with `docker`, `docker compose`, `podman`, or any other runtime. When a task needs containers, write the exact commands the owner should run (for example `docker compose up --build`, `docker compose logs -f backend`, `docker compose down`) and wait for them to run.
+
+## 15. Parallel lanes (plan 2)
+
+Plan 2 runs wave by wave. In waves 1 to 4 the main session dispatches exactly two subagents in parallel, one per lane. Everyone, main session included, stays on `develop` in one working folder; no new branches or worktrees.
+
+| Owner | May change |
+| --- | --- |
+| Lane A subagent | `backend/bench/`, `backend/tests/bench/` |
+| Lane B subagent | `backend/app/`, `backend/tests/test_playground*.py`, `infra/`, `web/` (including its package files) |
+| Main session only | `backend/pyproject.toml`, `infra/pyproject.toml`, lock files, `docs/`, `README.md`, `.env.example`, `.gitignore`, all git commands |
+
+Subagent rules:
+
+- Do not commit, push, change dependencies, or edit another lane's files.
+- A subagent that needs a dependency or another lane's file stops and reports.
+- Run only your own lane's tests while the other lane is working.
+
+After both lanes finish each wave, the main session runs every test suite, commits, pushes and opens one pull request from `develop` to `main`. The next wave only starts after the owner merges it. All tests: `cd backend && uv run --group bench pytest -q`, `cd infra && uv run pytest -q`, and from wave 2 `cd web && npm test`.
