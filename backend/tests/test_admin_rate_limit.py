@@ -1,6 +1,22 @@
+from datetime import UTC, datetime
+
 import pytest
 
+import app.apps.keys as keys_module
 from app.apps.keys import KeyStore
+
+
+class _FrozenDatetime:
+    _frozen = datetime(2026, 12, 31, 12, 30, 0, tzinfo=UTC)
+
+    @classmethod
+    def now(cls, tz: object | None = None) -> datetime:
+        return cls._frozen
+
+
+@pytest.fixture(autouse=True)
+def _freeze_quota_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(keys_module, "datetime", _FrozenDatetime)
 
 
 @pytest.fixture
