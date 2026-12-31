@@ -1,4 +1,7 @@
+import hashlib
+import json
 import sys
+import time
 from typing import Any, Literal
 
 from botocore.exceptions import (
@@ -22,6 +25,7 @@ _BUILTIN_PII_MAP: dict[str, IdentifierType] = {
 _CUSTOM_REGEX_MAP: dict[str, IdentifierType] = {
     "pan": IdentifierType.PAN,
     "aadhaar": IdentifierType.AADHAAR,
+    "aadhaar_spaced": IdentifierType.AADHAAR,
     "upi": IdentifierType.UPI,
     "ifsc": IdentifierType.IFSC,
     "bank_account": IdentifierType.BANK_ACCOUNT,
@@ -30,6 +34,7 @@ _CUSTOM_REGEX_MAP: dict[str, IdentifierType] = {
 _CUSTOM_REGEXES: list[dict[str, str]] = [
     {"name": "pan", "pattern": r"[A-Z]{5}\d{4}[A-Z]"},
     {"name": "aadhaar", "pattern": r"\b\d{12}\b"},
+    {"name": "aadhaar_spaced", "pattern": r"\b\d{4}\s\d{4}\s\d{4}\b"},
     {"name": "upi", "pattern": r"[a-z0-9._-]+@[a-z]+"},
     {"name": "ifsc", "pattern": r"[A-Z]{4}0[A-Z0-9]{6}"},
     {"name": "bank_account", "pattern": r"\b\d{10,16}\b"},
@@ -39,12 +44,13 @@ _UNAVAILABLE_CODES = frozenset(
     {
         "AccessDeniedException",
         "SubscriptionRequiredException",
-        "ValidationException",
         "ThrottlingException",
     }
 )
 
 _GUARDRAIL_NAME_PREFIX = "chilman-bench"
+_READY_POLL_SECONDS = 1.0
+_READY_MAX_SECONDS = 60.0
 
 
 def _pii_entry(entity_type: str) -> dict[str, Any]:
@@ -67,13 +73,15 @@ def _regex_entry(name: str, pattern: str) -> dict[str, Any]:
 
 
 class GuardrailsBenchDetector:
-    cost_per_1000_usd = 0.75
+    cost_per_1000_usd = 0.10
 
     def __init__(
         self,
         mode: Mode,
         admin_client: Any = None,
         runtime_client: Any = None,
+        poll_seconds: float = _READY_POLL_SECONDS,
+        max_wait_seconds: float = _READY_MAX_SECONDS,
     ) -> None:
         if mode not in ("builtin", "custom"):
             raise ValueError(f"unknown mode: {mode}")
@@ -96,8 +104,10 @@ class GuardrailsBenchDetector:
         self._admin = admin_client
         self._runtime = runtime_client
         self._guardrail_id: str | None = None
+        self._poll_seconds = poll_seconds
+        self._max_wait_seconds = max_wait_seconds
 
-    def __enter__(self) -> "GuardrailsBenchDetector":
+    def _config(self) -> dict[str, Any]:
         pii_config = [_pii_entry(t) for t in _BUILTIN_PII_MAP.keys()]
         regex_config = (
             [_regex_entry(r["name"], r["pattern"]) for r in _CUSTOM_REGEXES]
@@ -107,12 +117,35 @@ class GuardrailsBenchDetector:
         sip: dict[str, Any] = {"piiEntitiesConfig": pii_config}
         if regex_config:
             sip["regexesConfig"] = regex_config
+        return sip
+
+    def cache_fingerprint(self) -> str:
+        payload = json.dumps(self._config(), sort_keys=True).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()[:10]
+
+    def _wait_ready(self) -> None:
+        deadline = time.monotonic() + self._max_wait_seconds
+        while True:
+            response = self._admin.get_guardrail(
+                guardrailIdentifier=self._guardrail_id,
+                guardrailVersion="DRAFT",
+            )
+            status = response.get("status", "")
+            if status == "READY":
+                return
+            if status == "FAILED":
+                raise DetectorUnavailable("GuardrailFailed")
+            if time.monotonic() >= deadline:
+                raise DetectorUnavailable("GuardrailNotReady")
+            time.sleep(self._poll_seconds)
+
+    def __enter__(self) -> "GuardrailsBenchDetector":
         try:
             response = self._admin.create_guardrail(
                 name=f"{_GUARDRAIL_NAME_PREFIX}-{self._mode}",
                 blockedInputMessaging="blocked",
                 blockedOutputsMessaging="blocked",
-                sensitiveInformationPolicyConfig=sip,
+                sensitiveInformationPolicyConfig=self._config(),
             )
         except (NoCredentialsError, PartialCredentialsError) as error:
             raise DetectorUnavailable("NoCredentials") from error
@@ -124,6 +157,7 @@ class GuardrailsBenchDetector:
                 raise DetectorUnavailable(code) from error
             raise
         self._guardrail_id = response["guardrailId"]
+        self._wait_ready()
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

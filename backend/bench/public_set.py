@@ -12,6 +12,7 @@ _ENTITY_MAP: dict[str, IdentifierType] = {
     "phone": IdentifierType.PHONE,
     "email": IdentifierType.EMAIL,
     "upi": IdentifierType.UPI,
+    "upi_id": IdentifierType.UPI,
     "ifsc": IdentifierType.IFSC,
     "bank_account": IdentifierType.BANK_ACCOUNT,
 }
@@ -28,7 +29,18 @@ _LANGUAGE_MAP: dict[str, Language] = {
 PUBLIC_SET_LICENCE = "CC0-1.0"
 
 
-def load_public_set(path: Path) -> list[Sample]:
+def _manifest_languages(manifest_path: Path | None) -> set[str] | None:
+    if manifest_path is None or not manifest_path.exists():
+        return None
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    raw = payload.get("languages") or payload.get("language") or []
+    if isinstance(raw, str):
+        return {raw}
+    return {str(code) for code in raw}
+
+
+def load_public_set(path: Path, manifest_path: Path | None = None) -> list[Sample]:
+    allowed = _manifest_languages(manifest_path)
     samples: list[Sample] = []
     position = 0
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -36,7 +48,15 @@ def load_public_set(path: Path) -> list[Sample]:
             continue
         record = json.loads(line)
         position += 1
-        language = _LANGUAGE_MAP.get(record.get("language", ""), Language.EN)
+        language_code = record.get("language", "")
+        if allowed is not None and language_code not in allowed:
+            raise ValueError(
+                f"public set entry {position} has language {language_code!r} "
+                f"not listed in manifest {sorted(allowed)}"
+            )
+        if language_code and language_code not in _LANGUAGE_MAP:
+            raise ValueError(f"public set entry {position} has unknown language {language_code!r}")
+        language = _LANGUAGE_MAP.get(language_code, Language.EN)
         spans: list[Detection] = []
         for entity in record.get("entities", []):
             identifier_type = _ENTITY_MAP.get(entity.get("type", ""))

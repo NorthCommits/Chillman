@@ -264,9 +264,11 @@ Read `backend/bench/data/dataset.jsonl`, check the messages and labels, and ask 
 ### Task 9: Scored run, publish and deploy
 
 - [ ] Confirm `test.sha256` is committed.
-- [ ] Owner runs `uv run --group bench python -m bench.run --split test --output ../web/public/results.json`.
+- [ ] Owner runs the tune pass first: `uv run --group bench python -m bench.run --split tune --output backend/bench/.cache/results.tune.json`.
+- [ ] Owner runs the scored pass: `uv run --group bench python -m bench.run --split test --output ../web/public/results.json`.
 - [ ] Check every `not_run` reason and list the misses in `docs/benchmark.md`. Report targets that were missed.
 - [ ] Update `README.md` and `docs/technical-design.md`.
 - [ ] All tests, then commit and PR.
+- [ ] Before any `cdk diff` or `cdk deploy`: rebuild the web bundle with the API Gateway URL in `VITE_API_URL` (`cd web && VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com npm run build`). The CloudFront stack reads `web/dist` at synth time, so a stale or default-URL bundle gets shipped silently.
 - [ ] After merge: build the Lambda and web app, show `cdk diff --method=template --all`, wait for the owner's approval, then `cdk deploy --method=direct --all`.
 - [ ] Verify the live playground with a fake PAN and confirm the logs do not contain it.

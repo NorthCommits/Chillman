@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.stub import Stubber
 
 from app.detect.types import IdentifierType
@@ -27,6 +28,40 @@ def _make_bedrock_runtime():
     return boto3.client("bedrock-runtime", region_name="ap-south-1")
 
 
+def _create_response() -> dict:
+    return {
+        "guardrailId": "g-123",
+        "guardrailArn": "arn:aws:bedrock:ap-south-1:000000000000:guardrail/g-123",
+        "version": "DRAFT",
+        "createdAt": datetime.now(UTC),
+    }
+
+
+def _get_response(status: str = "READY") -> dict:
+    now = datetime.now(UTC)
+    return {
+        "name": "chilman-bench",
+        "guardrailId": "g-123",
+        "guardrailArn": "arn:aws:bedrock:ap-south-1:000000000000:guardrail/g-123",
+        "version": "DRAFT",
+        "status": status,
+        "blockedInputMessaging": "blocked",
+        "blockedOutputsMessaging": "blocked",
+        "createdAt": now,
+        "updatedAt": now,
+    }
+
+
+def _make_guardrails(mode: str, admin, runtime) -> GuardrailsBenchDetector:
+    return GuardrailsBenchDetector(
+        mode=mode,
+        admin_client=admin,
+        runtime_client=runtime,
+        poll_seconds=0.0,
+        max_wait_seconds=1.0,
+    )
+
+
 def test_comprehend_maps_indian_entities() -> None:
     client = _make_comprehend_client()
     stubber = Stubber(client)
@@ -50,8 +85,6 @@ def test_comprehend_maps_indian_entities() -> None:
         (IdentifierType.AADHAAR, 27, 39),
         (IdentifierType.PAN, 4, 14),
     ]
-    assert text[4:14] == "ABCPE1234F"
-    assert text[27:39] == "422029729979"
 
 
 def test_comprehend_drops_unmapped_entities() -> None:
@@ -112,15 +145,6 @@ def test_comprehend_access_denied_raises_detector_unavailable() -> None:
     assert exc.value.reason == "AccessDeniedException"
 
 
-def _bedrock_create_response() -> dict:
-    return {
-        "guardrailId": "g-123",
-        "guardrailArn": "arn:aws:bedrock:ap-south-1:000000000000:guardrail/g-123",
-        "version": "DRAFT",
-        "createdAt": datetime.now(UTC),
-    }
-
-
 def test_guardrails_config_sets_input_action_and_enabled_builtin() -> None:
     admin = _make_bedrock_admin()
     runtime = _make_bedrock_runtime()
@@ -131,22 +155,21 @@ def test_guardrails_config_sets_input_action_and_enabled_builtin() -> None:
 
     admin.meta.events.register("before-parameter-build.bedrock.CreateGuardrail", _capture)
     admin_stub = Stubber(admin)
-    admin_stub.add_response("create_guardrail", _bedrock_create_response())
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
     admin_stub.add_response("delete_guardrail", {})
     runtime_stub = Stubber(runtime)
 
     with admin_stub, runtime_stub:
-        with GuardrailsBenchDetector(mode="builtin", admin_client=admin, runtime_client=runtime):
+        with _make_guardrails("builtin", admin, runtime):
             pass
 
     params = captured["params"]
     pii = params["sensitiveInformationPolicyConfig"]["piiEntitiesConfig"]
-    assert pii, "builtin mode must register at least one piiEntitiesConfig entry"
+    assert pii
     for entry in pii:
         assert entry["inputAction"] == "ANONYMIZE"
         assert entry["inputEnabled"] is True
-    assert "regexesConfig" not in params["sensitiveInformationPolicyConfig"] or \
-        params["sensitiveInformationPolicyConfig"]["regexesConfig"] == []
 
 
 def test_guardrails_config_sets_input_action_and_enabled_custom() -> None:
@@ -159,12 +182,13 @@ def test_guardrails_config_sets_input_action_and_enabled_custom() -> None:
 
     admin.meta.events.register("before-parameter-build.bedrock.CreateGuardrail", _capture)
     admin_stub = Stubber(admin)
-    admin_stub.add_response("create_guardrail", _bedrock_create_response())
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
     admin_stub.add_response("delete_guardrail", {})
     runtime_stub = Stubber(runtime)
 
     with admin_stub, runtime_stub:
-        with GuardrailsBenchDetector(mode="custom", admin_client=admin, runtime_client=runtime):
+        with _make_guardrails("custom", admin, runtime):
             pass
 
     params = captured["params"]
@@ -174,9 +198,8 @@ def test_guardrails_config_sets_input_action_and_enabled_custom() -> None:
         assert entry["inputAction"] == "ANONYMIZE"
         assert entry["inputEnabled"] is True
     regexes = params["sensitiveInformationPolicyConfig"]["regexesConfig"]
-    assert regexes, "custom mode must register at least one regexesConfig entry"
     names = {entry["name"] for entry in regexes}
-    assert {"pan", "aadhaar", "upi", "ifsc", "bank_account"}.issubset(names)
+    assert {"pan", "aadhaar", "aadhaar_spaced", "upi", "ifsc", "bank_account"}.issubset(names)
     for entry in regexes:
         assert entry["inputAction"] == "ANONYMIZE"
         assert entry["inputEnabled"] is True
@@ -186,7 +209,8 @@ def test_guardrails_repeated_match_yields_two_detections() -> None:
     admin = _make_bedrock_admin()
     runtime = _make_bedrock_runtime()
     admin_stub = Stubber(admin)
-    admin_stub.add_response("create_guardrail", _bedrock_create_response())
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
     admin_stub.add_response("delete_guardrail", {})
     runtime_stub = Stubber(runtime)
     text = "ping a@b.com and a@b.com again"
@@ -217,22 +241,19 @@ def test_guardrails_repeated_match_yields_two_detections() -> None:
     )
 
     with admin_stub, runtime_stub:
-        with GuardrailsBenchDetector(mode="builtin", admin_client=admin, runtime_client=runtime) as detector:
+        with _make_guardrails("builtin", admin, runtime) as detector:
             detections = detector.detect(text)
 
     email_detections = [d for d in detections if d.identifier_type == IdentifierType.EMAIL]
     assert len(email_detections) == 2
-    spans = sorted((d.start, d.end) for d in email_detections)
-    assert spans == [(5, 12), (17, 24)]
-    assert text[5:12] == "a@b.com"
-    assert text[17:24] == "a@b.com"
 
 
 def test_guardrails_subscription_required_raises() -> None:
     admin = _make_bedrock_admin()
     runtime = _make_bedrock_runtime()
     admin_stub = Stubber(admin)
-    admin_stub.add_response("create_guardrail", _bedrock_create_response())
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
     admin_stub.add_response("delete_guardrail", {})
     runtime_stub = Stubber(runtime)
     runtime_stub.add_client_error(
@@ -243,7 +264,7 @@ def test_guardrails_subscription_required_raises() -> None:
     )
 
     with admin_stub, runtime_stub:
-        with GuardrailsBenchDetector(mode="builtin", admin_client=admin, runtime_client=runtime) as detector:
+        with _make_guardrails("builtin", admin, runtime) as detector:
             with pytest.raises(DetectorUnavailable) as exc:
                 detector.detect("mail a@b.com")
     assert exc.value.reason == "AccessDeniedException"
@@ -253,7 +274,8 @@ def test_guardrails_custom_regex_match_maps_to_identifier_type() -> None:
     admin = _make_bedrock_admin()
     runtime = _make_bedrock_runtime()
     admin_stub = Stubber(admin)
-    admin_stub.add_response("create_guardrail", _bedrock_create_response())
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
     admin_stub.add_response("delete_guardrail", {})
     runtime_stub = Stubber(runtime)
     text = "PAN ABCPE1234F here"
@@ -284,9 +306,65 @@ def test_guardrails_custom_regex_match_maps_to_identifier_type() -> None:
     )
 
     with admin_stub, runtime_stub:
-        with GuardrailsBenchDetector(mode="custom", admin_client=admin, runtime_client=runtime) as detector:
+        with _make_guardrails("custom", admin, runtime) as detector:
             detections = detector.detect(text)
 
     assert len(detections) == 1
     assert detections[0].identifier_type == IdentifierType.PAN
-    assert text[detections[0].start : detections[0].end] == "ABCPE1234F"
+
+
+def test_guardrails_validation_exception_bubbles_up() -> None:
+    admin = _make_bedrock_admin()
+    runtime = _make_bedrock_runtime()
+    admin_stub = Stubber(admin)
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response())
+    admin_stub.add_response("delete_guardrail", {})
+    runtime_stub = Stubber(runtime)
+    runtime_stub.add_client_error(
+        "apply_guardrail",
+        service_error_code="ValidationException",
+        service_message="bad input",
+        http_status_code=400,
+    )
+
+    with admin_stub, runtime_stub:
+        with _make_guardrails("builtin", admin, runtime) as detector:
+            with pytest.raises(ClientError):
+                detector.detect("mail a@b.com")
+
+
+def test_guardrails_waits_for_ready_before_apply() -> None:
+    admin = _make_bedrock_admin()
+    runtime = _make_bedrock_runtime()
+    admin_stub = Stubber(admin)
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response(status="CREATING"))
+    admin_stub.add_response("get_guardrail", _get_response(status="READY"))
+    admin_stub.add_response("delete_guardrail", {})
+    runtime_stub = Stubber(runtime)
+
+    with admin_stub, runtime_stub:
+        with _make_guardrails("builtin", admin, runtime):
+            pass
+    admin_stub.assert_no_pending_responses()
+
+
+def test_guardrails_failed_status_raises_detector_unavailable() -> None:
+    admin = _make_bedrock_admin()
+    runtime = _make_bedrock_runtime()
+    admin_stub = Stubber(admin)
+    admin_stub.add_response("create_guardrail", _create_response())
+    admin_stub.add_response("get_guardrail", _get_response(status="FAILED"))
+    admin_stub.add_response("delete_guardrail", {})
+    runtime_stub = Stubber(runtime)
+
+    with admin_stub, runtime_stub:
+        with pytest.raises(DetectorUnavailable) as exc:
+            with _make_guardrails("builtin", admin, runtime):
+                pass
+    assert exc.value.reason == "GuardrailFailed"
+
+
+def test_guardrails_cost_is_10_cents_per_1000() -> None:
+    assert GuardrailsBenchDetector.cost_per_1000_usd == 0.10

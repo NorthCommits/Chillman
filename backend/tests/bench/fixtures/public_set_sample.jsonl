@@ -1,0 +1,4 @@
+{"text": "My PAN is ABCPE1234F.", "language": "en", "entities": [{"type": "pan", "start": 10, "end": 20}], "category": "pan"}
+{"text": "Call me at 9876543210.", "language": "en-IN", "entities": [{"type": "indian_phone", "start": 11, "end": 21}], "category": "phone"}
+{"text": "Pay me at ashish@okhdfcbank.", "language": "hi-Latn", "entities": [{"type": "upi_id", "start": 10, "end": 27}], "category": "upi"}
+{"text": "No PII here.", "language": "en", "entities": [], "category": "clean"}
