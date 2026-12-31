@@ -6,7 +6,14 @@ import pytest
 
 from app.detect.checksums import is_valid_aadhaar
 from app.detect.types import IdentifierType
-from bench.dataset.generate import fill, generate, load_dataset, test_split_sha256
+from bench.dataset.generate import (
+    fill,
+    generate,
+    generate_with_sources,
+    load_dataset,
+    test_split_sha256,
+)
+from bench.dataset.templates import CLEAN_TEMPLATES, PII_TEMPLATES
 from bench.dataset.values import make_value
 from bench.models import Language, Split
 
@@ -151,3 +158,72 @@ def test_frozen_sha_matches_dataset_when_present() -> None:
         not FROZEN_PATH.exists()
         or FROZEN_PATH.read_text().strip() == test_split_sha256(DATASET_PATH)
     )
+
+
+def test_no_unfilled_placeholder_braces(samples: list) -> None:
+    for sample in samples:
+        assert "{" not in sample.text
+        assert "}" not in sample.text
+
+
+def test_template_never_crosses_splits() -> None:
+    pairs = generate_with_sources(seed=7)
+    for sample, template in pairs:
+        assert sample.split == template.split
+
+
+def test_sentence_texts_disjoint_across_splits(samples: list) -> None:
+    tune_texts = {sample.text for sample in samples if sample.split == Split.TUNE}
+    test_texts = {sample.text for sample in samples if sample.split == Split.TEST}
+    assert tune_texts.isdisjoint(test_texts)
+
+
+def test_both_splits_cover_all_languages(samples: list) -> None:
+    tune_languages = {s.language for s in samples if s.split == Split.TUNE}
+    test_languages = {s.language for s in samples if s.split == Split.TEST}
+    assert tune_languages == set(Language)
+    assert test_languages == set(Language)
+
+
+def test_both_splits_cover_all_identifier_types(samples: list) -> None:
+    tune_types = {
+        d.identifier_type
+        for s in samples
+        if s.split == Split.TUNE
+        for d in s.spans
+    }
+    test_types = {
+        d.identifier_type
+        for s in samples
+        if s.split == Split.TEST
+        for d in s.spans
+    }
+    assert tune_types == set(IdentifierType)
+    assert test_types == set(IdentifierType)
+
+
+def test_all_sample_texts_are_unique(samples: list) -> None:
+    assert len({sample.text for sample in samples}) == len(samples)
+
+
+def test_clean_template_used_at_most_once() -> None:
+    pairs = generate_with_sources(seed=7)
+    counts = Counter(
+        template.text for sample, template in pairs if not sample.spans
+    )
+    assert counts
+    assert max(counts.values()) == 1
+
+
+def test_pii_template_used_at_most_twice() -> None:
+    pairs = generate_with_sources(seed=7)
+    counts = Counter(
+        template.text for sample, template in pairs if sample.spans
+    )
+    assert counts
+    assert max(counts.values()) <= 2
+
+
+def test_catalogue_minimums() -> None:
+    assert len(CLEAN_TEMPLATES) >= 100
+    assert len(PII_TEMPLATES) >= 100

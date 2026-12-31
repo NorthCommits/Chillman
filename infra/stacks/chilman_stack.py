@@ -189,11 +189,12 @@ class ChilmanStack(Stack):
             "HttpApi",
             default_integration=lambda_integration,
         )
-        http_api.add_routes(
+        playground_routes = http_api.add_routes(
             path="/v1/playground/run",
             methods=[apigw.HttpMethod.POST],
             integration=lambda_integration,
         )
+        playground_route_cfn = playground_routes[0].node.default_child
         default_stage = http_api.default_stage.node.default_child
         default_stage.default_route_settings = apigw.CfnStage.RouteSettingsProperty(
             throttling_rate_limit=API_THROTTLE_RATE_PER_SECOND,
@@ -206,6 +207,7 @@ class ChilmanStack(Stack):
                 "ThrottlingBurstLimit": PLAYGROUND_THROTTLE_BURST,
             },
         )
+        default_stage.add_depends_on(playground_route_cfn)
 
         self.main_table = main_table
         self.keys_table = keys_table

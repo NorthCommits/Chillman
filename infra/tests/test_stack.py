@@ -328,6 +328,31 @@ def test_default_stage_has_per_route_playground_throttle(template: Template) -> 
     assert entry["ThrottlingBurstLimit"] == 5
 
 
+def test_default_stage_depends_on_playground_route(template: Template) -> None:
+    routes = template.find_resources("AWS::ApiGatewayV2::Route")
+    playground_route_ids = [
+        logical_id
+        for logical_id, resource in routes.items()
+        if resource["Properties"].get("RouteKey") == "POST /v1/playground/run"
+    ]
+    assert len(playground_route_ids) == 1
+    route_logical_id = playground_route_ids[0]
+
+    stages = template.find_resources("AWS::ApiGatewayV2::Stage")
+    default_stages = [
+        resource for resource in stages.values()
+        if resource["Properties"].get("StageName") == "$default"
+    ]
+    assert len(default_stages) == 1
+    depends_on = default_stages[0].get("DependsOn")
+    assert depends_on is not None, "default stage has no DependsOn"
+    if isinstance(depends_on, str):
+        depends_on = [depends_on]
+    assert route_logical_id in depends_on, (
+        f"default stage DependsOn {depends_on} does not include {route_logical_id}"
+    )
+
+
 def test_openai_provider_lambda_env_names_llm_fields(openai_template: Template) -> None:
     openai_template.has_resource_properties(
         "AWS::Lambda::Function",

@@ -14,11 +14,12 @@ DEFAULT_SEED = 7
 TUNE_SIZE = 100
 TEST_SIZE = 200
 TOTAL_SIZE = TUNE_SIZE + TEST_SIZE
+PII_COPIES = 2
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DATASET_PATH = DATA_DIR / "dataset.jsonl"
 
-_PLACEHOLDER_RE = re.compile(r"\{([A-Z_]+)(?::([a-z]+))?\}")
+_PLACEHOLDER_RE = re.compile(r"\{([A-Z_]+)(?::([a-z0-9]+))?\}")
 
 
 def fill(
@@ -50,47 +51,59 @@ def fill(
     return "".join(parts), detections
 
 
-def _expand_plan() -> list[TemplateEntry]:
-    plan: list[TemplateEntry] = []
+def _templates_for_split(split: Split) -> list[TemplateEntry]:
+    expanded: list[TemplateEntry] = []
     for entry in CLEAN_TEMPLATES:
-        plan.extend([entry] * 5)
+        if entry.split == split:
+            expanded.append(entry)
     for entry in PII_TEMPLATES:
-        plan.extend([entry] * 4)
-    return plan
+        if entry.split == split:
+            expanded.extend([entry] * PII_COPIES)
+    return expanded
 
 
 def generate(seed: int) -> list[Sample]:
-    plan = _expand_plan()
-    if len(plan) != TOTAL_SIZE:
-        raise RuntimeError(
-            f"template plan produced {len(plan)} entries, expected {TOTAL_SIZE}"
-        )
+    return [sample for sample, _ in generate_with_sources(seed)]
+
+
+def generate_with_sources(seed: int) -> list[tuple[Sample, TemplateEntry]]:
     rng = random.Random(seed)
-    rng.shuffle(plan)
-    samples: list[Sample] = []
-    tune_count = 0
-    test_count = 0
-    for index, entry in enumerate(plan):
-        text, spans = fill(entry.text, entry.language, rng)
-        if index < TUNE_SIZE:
-            tune_count += 1
-            sample_id = f"u-{tune_count:03d}"
-            split = Split.TUNE
-        else:
-            test_count += 1
-            sample_id = f"t-{test_count:03d}"
-            split = Split.TEST
-        samples.append(
-            Sample(
-                id=sample_id,
-                split=split,
-                language=entry.language,
-                text=text,
-                spans=spans,
-                tags=list(entry.tags),
-            )
+    tune_plan = _templates_for_split(Split.TUNE)
+    test_plan = _templates_for_split(Split.TEST)
+    if len(tune_plan) != TUNE_SIZE:
+        raise RuntimeError(
+            f"tune plan produced {len(tune_plan)} entries, expected {TUNE_SIZE}"
         )
-    return samples
+    if len(test_plan) != TEST_SIZE:
+        raise RuntimeError(
+            f"test plan produced {len(test_plan)} entries, expected {TEST_SIZE}"
+        )
+    rng.shuffle(tune_plan)
+    rng.shuffle(test_plan)
+    results: list[tuple[Sample, TemplateEntry]] = []
+    for position, entry in enumerate(tune_plan, start=1):
+        text, spans = fill(entry.text, entry.language, rng)
+        sample = Sample(
+            id=f"u-{position:03d}",
+            split=Split.TUNE,
+            language=entry.language,
+            text=text,
+            spans=spans,
+            tags=list(entry.tags),
+        )
+        results.append((sample, entry))
+    for position, entry in enumerate(test_plan, start=1):
+        text, spans = fill(entry.text, entry.language, rng)
+        sample = Sample(
+            id=f"t-{position:03d}",
+            split=Split.TEST,
+            language=entry.language,
+            text=text,
+            spans=spans,
+            tags=list(entry.tags),
+        )
+        results.append((sample, entry))
+    return results
 
 
 def load_dataset(path: Path) -> list[Sample]:

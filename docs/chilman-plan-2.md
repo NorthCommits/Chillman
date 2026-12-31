@@ -132,9 +132,11 @@ assert not FROZEN.exists() or FROZEN.read_text().strip() == test_split_sha256(DA
 ```
 
 Also assert that spaced and Devanagari Aadhaar samples exist and each span's slice equals the inserted value exactly.
+
+Also assert that no sample's `text` contains `{` or `}`, that all 300 texts are unique, that no sentence template appears in both tune and test, that both splits cover every `Language` and every `IdentifierType`, that the clean catalogue has at least 100 distinct sentences and the PII catalogue at least 100, that every clean template produces at most one sample, and that every PII template produces at most two samples.
 - [ ] **Step 2:** Run and confirm failure.
-- [ ] **Step 3:** Implement. Templates are written by hand in the file, not generated at run time. Include number-words and mid-sentence language switches, tagged. Clean messages contain look-alikes such as order numbers.
-- [ ] **Step 4:** Run `uv run --group bench pytest tests/bench/test_dataset.py -q`; all pass. Do not run `freeze`.
+- [ ] **Step 3:** Implement. Templates are written by hand in the file, not generated at run time. Include number-words and mid-sentence language switches, tagged. Clean messages contain look-alikes such as order numbers. The placeholder style part accepts letters and digits (so `{PHONE:plus91}` works). Each template carries its `Split` explicitly; partition so no sentence crosses splits and each split covers all languages and identifier types. Clean templates appear at most once, PII templates at most twice.
+- [ ] **Step 4:** Run `uv run --group bench pytest tests/bench/test_dataset.py -q`; all pass. Regenerate `backend/bench/data/dataset.jsonl` with `uv run --group bench python -m bench.dataset.generate`. Do not run `freeze`.
 
 ### Task 2 (Lane B): Playground API
 
