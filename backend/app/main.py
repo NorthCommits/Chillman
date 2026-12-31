@@ -60,7 +60,7 @@ def create_app() -> FastAPI:
                 route=_route_template(request),
                 status=exc.status_code,
                 exception_class=type(exc).__name__,
-                aws_error_code=exc.aws_error_code,
+                provider_error_code=exc.provider_error_code,
             ),
         )
         return JSONResponse(

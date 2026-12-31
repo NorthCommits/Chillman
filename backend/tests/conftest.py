@@ -24,7 +24,7 @@ TEST_REGION = "ap-south-1"
 @pytest.fixture(scope="session", autouse=True)
 def _default_test_env() -> None:
     os.environ.setdefault("AWS_REGION", TEST_REGION)
-    os.environ.setdefault("CHILMAN_MODEL_ID", "openai.gpt-oss-20b-1:0")
+    os.environ.setdefault("CHILMAN_MODEL_ID", "openai/gpt-oss-20b")
     os.environ.setdefault("CHILMAN_MAIN_TABLE", MAIN_TABLE)
     os.environ.setdefault("CHILMAN_KEYS_TABLE", KEYS_TABLE)
     os.environ.setdefault("CHILMAN_HASH_SECRET", "x" * 64)
@@ -32,6 +32,8 @@ def _default_test_env() -> None:
     os.environ.setdefault("CHILMAN_KMS_KEY_ID", "arn:aws:kms:ap-south-1:000000000000:key/test")
     os.environ.setdefault("CHILMAN_ARCHIVE_KMS_KEY_ID", "arn:aws:kms:ap-south-1:000000000000:key/test")
     os.environ.setdefault("CHILMAN_ARCHIVE_BUCKET", ARCHIVE_BUCKET)
+    os.environ.setdefault("CHILMAN_LLM_BASE_URL", "https://llm.example/v1")
+    os.environ.setdefault("CHILMAN_LLM_API_KEY", "test-llm-key")
 
 
 @dataclass
@@ -72,15 +74,19 @@ class FakeModelClient:
 def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
     get_settings.cache_clear()
     return Settings(
+        _env_file=None,
         aws_profile=None,
         aws_region=TEST_REGION,
-        chilman_model_id="openai.gpt-oss-20b-1:0",
+        chilman_model_id="openai/gpt-oss-20b",
         chilman_main_table=MAIN_TABLE,
         chilman_keys_table=KEYS_TABLE,
         chilman_hash_secret=SecretStr("0" * 64),
         chilman_kms_key_id="alias/chilman-user-test",
         chilman_archive_kms_key_id="alias/chilman-archive-test",
         chilman_archive_bucket=ARCHIVE_BUCKET,
+        chilman_model_provider="openai_compatible",
+        chilman_llm_base_url="https://llm.example/v1",
+        chilman_llm_api_key=SecretStr("test-llm-key"),
     )
 
 

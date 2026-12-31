@@ -8,7 +8,11 @@ These rules apply to all code in this repository.
 |---|---|
 | `AWS_PROFILE` | `default`, local development only |
 | `AWS_REGION` | `ap-south-1` |
-| `CHILMAN_MODEL_ID` | `openai.gpt-oss-20b-1:0` |
+| `CHILMAN_MODEL_PROVIDER` | `openai_compatible` (default) or `bedrock`. Picks which `ModelClient` the pipeline uses |
+| `CHILMAN_MODEL_ID` | Model id for the active provider. Groq: `openai/gpt-oss-20b`. Bedrock: `openai.gpt-oss-20b-1:0` |
+| `CHILMAN_LLM_BASE_URL` | OpenAI-compatible base URL. Required when `CHILMAN_MODEL_PROVIDER=openai_compatible`. For Groq: `https://api.groq.com/openai/v1` |
+| `CHILMAN_LLM_API_KEY` | Secret. Required locally when `CHILMAN_MODEL_PROVIDER=openai_compatible`. Lambda leaves this empty and reads from SSM. Never logged |
+| `CHILMAN_LLM_API_KEY_PARAMETER` | SSM SecureString name on Lambda (for example `/chilman/llm_api_key`); the handler reads it with `WithDecryption=True` and populates `CHILMAN_LLM_API_KEY` before FastAPI starts. Empty locally |
 | `CHILMAN_MAIN_TABLE` | `chilman-main` |
 | `CHILMAN_KEYS_TABLE` | `chilman-keys` |
 | `CHILMAN_HASH_SECRET` | Secret, from `openssl rand -hex 32` |
@@ -17,7 +21,7 @@ These rules apply to all code in this repository.
 | `CHILMAN_ARCHIVE_KMS_KEY_ID` | Filled after the first CDK deploy |
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |
 | `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda (for example `/chilman/hash_secret`); the handler reads it with `WithDecryption=True` and populates `CHILMAN_HASH_SECRET` before FastAPI starts. Empty locally. |
-| `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only. Defaults to `AWS_REGION`. When set to a non-India region such as `us-west-2`, masked prompts (user content with Indian identifiers tokenised, but names and addresses are not masked by the detector) leave India to reach the model. Every other AWS client (DynamoDB, KMS, S3, SSM) stays on `AWS_REGION`. |
+| `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only; ignored by the openai-compatible provider. Defaults to `AWS_REGION`. When set to a non-India region such as `us-west-2`, masked prompts (user content with Indian identifiers tokenised, but names and addresses are not masked by the detector) leave India to reach the Bedrock model. Every other AWS client (DynamoDB, KMS, S3, SSM) stays on `AWS_REGION`. Note that the default provider (openai-compatible, pointed at Groq) already sends masked prompts to the US regardless of this setting. |
 
 - Never commit `.env`. Keep `.env.example` with the same keys and no secret values.
 - No AWS access keys in `.env`. Use the CLI sign-in locally and IAM roles on AWS.

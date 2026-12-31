@@ -1,7 +1,10 @@
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ProviderName = Literal["openai_compatible", "bedrock"]
 
 
 class Settings(BaseSettings):
@@ -19,6 +22,19 @@ class Settings(BaseSettings):
     chilman_log_file: str = ""
     chilman_hash_secret_parameter: str | None = None
     chilman_model_region: str | None = None
+    chilman_model_provider: ProviderName = "openai_compatible"
+    chilman_llm_base_url: str | None = None
+    chilman_llm_api_key: SecretStr | None = None
+    chilman_llm_api_key_parameter: str | None = None
+
+    @model_validator(mode="after")
+    def _check_openai_compatible_configured(self) -> "Settings":
+        if self.chilman_model_provider == "openai_compatible":
+            if not self.chilman_llm_base_url:
+                raise ValueError("chilman_llm_base_url is required when provider is openai_compatible")
+            if self.chilman_llm_api_key is None:
+                raise ValueError("chilman_llm_api_key is required when provider is openai_compatible")
+        return self
 
     @property
     def model_region(self) -> str:

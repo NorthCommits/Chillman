@@ -26,9 +26,18 @@ class ChilmanStack(Stack):
         model_id: str,
         hash_secret_parameter: str,
         model_region: str,
+        provider: str = "openai_compatible",
+        llm_base_url: str | None = None,
+        llm_api_key_parameter: str | None = None,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        if provider not in ("openai_compatible", "bedrock"):
+            raise ValueError(f"unknown provider: {provider}")
+        if provider == "openai_compatible" and (not llm_base_url or not llm_api_key_parameter):
+            raise ValueError(
+                "openai_compatible provider requires llm_base_url and llm_api_key_parameter"
+            )
 
         main_table = dynamodb.Table(
             self,
@@ -106,6 +115,7 @@ class ChilmanStack(Stack):
             memory_size=512,
             log_group=log_group,
             environment={
+                "CHILMAN_MODEL_PROVIDER": provider,
                 "CHILMAN_MODEL_ID": model_id,
                 "CHILMAN_MODEL_REGION": model_region,
                 "CHILMAN_MAIN_TABLE": main_table.table_name,
@@ -114,6 +124,8 @@ class ChilmanStack(Stack):
                 "CHILMAN_ARCHIVE_KMS_KEY_ID": archive_key.key_arn,
                 "CHILMAN_ARCHIVE_BUCKET": archive_bucket.bucket_name,
                 "CHILMAN_HASH_SECRET_PARAMETER": hash_secret_parameter,
+                "CHILMAN_LLM_BASE_URL": llm_base_url or "",
+                "CHILMAN_LLM_API_KEY_PARAMETER": llm_api_key_parameter or "",
                 "CHILMAN_LOG_FILE": "",
             },
         )
@@ -134,19 +146,24 @@ class ChilmanStack(Stack):
                 resources=[f"{archive_bucket.bucket_arn}/*"],
             )
         )
-        model_arn = self.format_arn(
-            service="bedrock",
-            region=model_region,
-            account="",
-            resource="foundation-model",
-            resource_name=model_id,
-        )
-        function.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["bedrock:InvokeModel"],
-                resources=[model_arn],
+        if provider == "bedrock":
+            model_arn = self.format_arn(
+                service="bedrock",
+                region=model_region,
+                account="",
+                resource="foundation-model",
+                resource_name=model_id,
             )
-        )
+            function.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["bedrock:InvokeModel"],
+                    resources=[model_arn],
+                )
+            )
+
+        ssm_parameter_names = [hash_secret_parameter]
+        if provider == "openai_compatible" and llm_api_key_parameter:
+            ssm_parameter_names.append(llm_api_key_parameter)
         function.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["ssm:GetParameter"],
@@ -154,8 +171,9 @@ class ChilmanStack(Stack):
                     self.format_arn(
                         service="ssm",
                         resource="parameter",
-                        resource_name=hash_secret_parameter.lstrip("/"),
+                        resource_name=name.lstrip("/"),
                     )
+                    for name in ssm_parameter_names
                 ],
             )
         )

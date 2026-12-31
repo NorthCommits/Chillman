@@ -197,17 +197,17 @@ def test_client_error_carries_aws_code_without_message(
 ) -> None:
     with pytest.raises(expected_cls) as caught:
         complete(FakeBedrockClient(raises=boto_error))
-    assert caught.value.aws_error_code == expected_code
+    assert caught.value.provider_error_code == expected_code
     assert_not_leaked(caught.value, "ABCPE1234F")
 
 
-def test_timeouts_have_no_aws_error_code() -> None:
+def test_timeouts_have_no_provider_error_code() -> None:
     with pytest.raises(ModelTimeoutError) as caught:
         complete(FakeBedrockClient(raises=ReadTimeoutError(endpoint_url="https://x")))
-    assert caught.value.aws_error_code is None
+    assert caught.value.provider_error_code is None
 
 
-def test_non_client_error_has_no_aws_error_code() -> None:
+def test_non_client_error_has_no_provider_error_code() -> None:
     with pytest.raises(ModelFailedError) as caught:
         complete(FakeBedrockClient(raises=RuntimeError("PAN ABCPE1234F")))
-    assert caught.value.aws_error_code is None
+    assert caught.value.provider_error_code is None

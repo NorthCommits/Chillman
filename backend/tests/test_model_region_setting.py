@@ -5,6 +5,7 @@ from app.core.settings import Settings
 
 def _base(**overrides) -> Settings:
     defaults = dict(
+        _env_file=None,
         aws_profile=None,
         aws_region="ap-south-1",
         chilman_model_id="openai.gpt-oss-20b-1:0",
@@ -14,6 +15,7 @@ def _base(**overrides) -> Settings:
         chilman_kms_key_id="alias/user",
         chilman_archive_kms_key_id="alias/archive",
         chilman_archive_bucket="bucket",
+        chilman_model_provider="bedrock",
     )
     defaults.update(overrides)
     return Settings(**defaults)

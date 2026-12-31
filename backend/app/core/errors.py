@@ -3,12 +3,12 @@ class ChilmanError(Exception):
         self,
         status_code: int,
         reason: str,
-        aws_error_code: str | None = None,
+        provider_error_code: str | None = None,
     ) -> None:
         super().__init__(status_code, reason)
         self.status_code = status_code
         self.reason = reason
-        self.aws_error_code = aws_error_code
+        self.provider_error_code = provider_error_code
 
 
 class ModelFailedError(ChilmanError):
