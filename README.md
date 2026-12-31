@@ -10,15 +10,14 @@ Chilman helps a team meet some DPDP duties. It is not a compliance product and i
 
 ## Status
 
-Honest snapshot on 2026-12-30.
+Honest snapshot on 2026-12-31.
 
 | Part | State |
 |---|---|
 | Core proxy: detect, tokenise, consent, vault, archive, events, restore | Built and tested |
 | OpenAI-shaped chat route, admin routes (consent, events, erasure) | Built and tested |
 | Structured logging, local Docker Compose | Built |
-| AWS CDK stack and Lambda packaging (no Docker) | Written, never deployed |
-| End-to-end live chat on AWS | Not run. `openai.gpt-oss-20b-1:0` in `ap-south-1` is held by an account-level restriction; an AWS Support case is open |
+| AWS CDK stack and Lambda packaging (no Docker) | Deployed to `ap-south-1`; model calls blocked pending AWS Bedrock access |
 | Benchmark, playground, scoreboard | Not built |
 | Red-team agent, website, console, generative UI | Not built |
 
@@ -160,9 +159,9 @@ Copy `backend/.env.example` to `backend/.env` and fill the values. Keys and what
 | `CHILMAN_KEYS_TABLE` | Keys table name |
 | `CHILMAN_HASH_SECRET` | 64-hex secret for the user-id HMAC. Generate with `openssl rand -hex 32` |
 | `CHILMAN_LOG_FILE` | Optional. Absolute path to a rotating log file. Lambda leaves this empty and relies on CloudWatch |
-| `CHILMAN_KMS_KEY_ID` | Set after the first CDK deploy |
-| `CHILMAN_ARCHIVE_KMS_KEY_ID` | Set after the first CDK deploy |
-| `CHILMAN_ARCHIVE_BUCKET` | Set after the first CDK deploy |
+| `CHILMAN_KMS_KEY_ID` | KMS key the vault wraps per-user data keys with. Needed for local runs too, not only for the Lambda. Filled in after the first CDK deploy |
+| `CHILMAN_ARCHIVE_KMS_KEY_ID` | Separate KMS key for the sealed archive, from the first CDK deploy. Needed locally |
+| `CHILMAN_ARCHIVE_BUCKET` | S3 bucket the sealed archive writes to, from the first CDK deploy. Needed locally |
 | `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda. Empty locally |
 | `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only. Defaults to `AWS_REGION` |
 
@@ -172,7 +171,7 @@ Never commit `.env`. `.env.example` has the same keys with no values.
 
 Table names and key ids point at real AWS resources. Create them once, or point the env at test resources and let moto handle the rest in tests. The authoritative source of names and their keys is `docs/technical-design.md` under `Data model`.
 
-If you use an SSO-style sign-in that writes short-lived credentials to the shared config (for example, Anthropic's `aws login`), run commands under `uv run --with "boto3[crt]"` so boto3 picks up the CRT credential provider:
+If you sign in with AWS's own `aws login` (the SSO-style command that writes short-lived credentials to the shared config), boto3 needs the CRT credential provider. `boto3[crt]` is already in the backend's dev dependency group, so `uv sync` picks it up. When running one-off scripts outside a synced env, pass it explicitly:
 
 ```
 uv run --with "boto3[crt]" python -m scripts.create_api_key --app-id my-app --owner-id me --requests-per-minute 60
@@ -207,13 +206,15 @@ One line per event, UTC, in stdout and (when `CHILMAN_LOG_FILE` is set) a rotati
 2026-12-29 13:51:25 UTC  INFO    request_completed  route=/v1/chat/completions status=200 duration=30ms request_id=084dfcc77d4b4f03
 ```
 
-Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys and model-dump output are never logged. The only emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields, so there is no free-text slot.
+Fields render in a fixed order: `route`, `status`, `duration`, `request_id`, `app_id`, `exception_class`, `aws_error_code`, `masked_type_counts`. Newlines in values are escaped. Message content, raw identifiers, token mappings, API keys and model-dump output are never logged. The only emission path is `safe_log(logger, level, event, LogFields)` in `app.core.logging`; `LogFields` forbids extra fields, so there is no free-text slot.
+
+On a model error, the `chilman_error` line carries only the AWS error code (for example `aws_error_code=ThrottlingException`), never the AWS error message, which can quote the request body. The HTTP response stays a plain `{"error": "proxy_error", "reason": "model_error", "request_id": ...}`. Third-party loggers are kept at `WARNING`: `mangum` and `botocore` `INFO` lines are not emitted, and when they do fire a warning, the handler prints `unstructured logger=<name>` without the message body.
 
 ## Docker Compose
 
-The proxy runs on AWS Lambda in production. The Compose stack is for local backend development only: it builds the backend image, runs it with Uvicorn and writes logs to a host-visible folder.
+The proxy runs on AWS Lambda in production. The Compose stack is for local backend development only: it builds the backend image, runs it with Uvicorn and writes logs to a host-visible folder. Dev dependencies, including `boto3[crt]`, are included in the Compose image so the container can use short-lived `aws login` credentials from the mounted `~/.aws`.
 
-Claude will not start a container. Run these yourself:
+Run these yourself; this project's conventions forbid an agent from starting or stopping containers, so Claude leaves these to you:
 
 ```
 docker compose up --build
@@ -237,7 +238,7 @@ Infra, from `infra/`:
 uv run pytest -q
 ```
 
-Both suites run on moto and need no AWS access. The live test `tests/live/test_deployed.py` is skipped unless `CHILMAN_LIVE_URL` and `CHILMAN_LIVE_API_KEY` are set, because no deploy has happened yet.
+Both suites run on moto and need no AWS access. The live test `tests/live/test_deployed.py` runs when `CHILMAN_LIVE_URL` and `CHILMAN_LIVE_API_KEY` are set and is skipped otherwise. The stack is deployed to `ap-south-1`, but live chat is blocked until AWS Bedrock access for `openai.gpt-oss-20b-1:0` is granted.
 
 ## Deploy with CDK (no Docker)
 
@@ -266,7 +267,7 @@ uv run cdk diff      # review before deploying
 uv run cdk deploy    # only after the diff is approved
 ```
 
-The stack always deploys to `ap-south-1`; the region is hard-coded in `infra/app.py` and does not read `CDK_DEFAULT_REGION`.
+The stack always deploys to `ap-south-1`; the region is hard-coded in `infra/app.py` and does not read `CDK_DEFAULT_REGION`. The Lambda has an explicit CloudWatch log group with 30 day retention, created by the stack (no deprecated `logRetention` custom resource).
 
 ## Project layout
 

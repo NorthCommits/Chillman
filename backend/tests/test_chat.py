@@ -313,6 +313,36 @@ def test_502_model_error(app_client, consented_headers, fake_model):
     assert response.status_code == 502
 
 
+def test_chilman_error_log_carries_aws_code_without_message(
+    settings, app_client, consented_headers, fake_model, capfd
+):
+    from app.core.logging import configure_logging
+    configure_logging(settings)
+    body_sentinel = "chatbodysentinel747"
+    fake_model.raise_on_call = ModelFailedError(
+        status_code=502,
+        reason="model_error",
+        aws_error_code="ValidationException",
+    )
+    response = app_client.post(
+        "/v1/chat/completions",
+        headers=consented_headers,
+        json={"messages": [{"role": "user", "content": body_sentinel}]},
+    )
+    assert response.status_code == 502
+    assert "ValidationException" not in response.text
+
+    out = capfd.readouterr().out
+    chilman_error_lines = [line for line in out.splitlines() if "chilman_error" in line]
+    assert chilman_error_lines, out
+    line = chilman_error_lines[-1]
+    assert "aws_error_code=ValidationException" in line
+    assert "exception_class=ModelFailedError" in line
+    assert "status=502" in line
+    assert body_sentinel not in line
+    assert "model_error" not in line
+
+
 @pytest.mark.parametrize("bad_header,value", [
     ("X-Chilman-Purpose", "bad#purpose"),
     ("X-Chilman-Purpose", "UPPERCASE"),

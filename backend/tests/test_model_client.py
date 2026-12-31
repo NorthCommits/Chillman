@@ -165,3 +165,49 @@ def test_region_name_defaults_to_session_region() -> None:
     session = FakeSession()
     BedrockModelClient(model_id=MODEL_ID, session=session)
     assert session.requests[0]["region_name"] is None
+
+
+@pytest.mark.parametrize(
+    "boto_error,expected_cls,expected_code",
+    [
+        (
+            client_error("ThrottlingException", "please slow down ABCPE1234F"),
+            ModelTimeoutError,
+            "ThrottlingException",
+        ),
+        (
+            client_error("ServiceUnavailableException", "later ABCPE1234F"),
+            ModelTimeoutError,
+            "ServiceUnavailableException",
+        ),
+        (
+            client_error("AccessDeniedException", "forbidden content ABCPE1234F"),
+            ModelFailedError,
+            "AccessDeniedException",
+        ),
+        (
+            client_error("ValidationException", "bad request ABCPE1234F"),
+            ModelFailedError,
+            "ValidationException",
+        ),
+    ],
+)
+def test_client_error_carries_aws_code_without_message(
+    boto_error: Exception, expected_cls: type, expected_code: str
+) -> None:
+    with pytest.raises(expected_cls) as caught:
+        complete(FakeBedrockClient(raises=boto_error))
+    assert caught.value.aws_error_code == expected_code
+    assert_not_leaked(caught.value, "ABCPE1234F")
+
+
+def test_timeouts_have_no_aws_error_code() -> None:
+    with pytest.raises(ModelTimeoutError) as caught:
+        complete(FakeBedrockClient(raises=ReadTimeoutError(endpoint_url="https://x")))
+    assert caught.value.aws_error_code is None
+
+
+def test_non_client_error_has_no_aws_error_code() -> None:
+    with pytest.raises(ModelFailedError) as caught:
+        complete(FakeBedrockClient(raises=RuntimeError("PAN ABCPE1234F")))
+    assert caught.value.aws_error_code is None

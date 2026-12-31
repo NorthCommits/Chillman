@@ -5,11 +5,13 @@ from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
 LAMBDA_TIMEOUT_SECONDS = 28
 ARCHIVE_RETENTION_DAYS = 365
+LOG_RETENTION_DAYS = logs.RetentionDays.ONE_MONTH
 API_THROTTLE_RATE_PER_SECOND = 50
 API_THROTTLE_BURST = 100
 
@@ -87,6 +89,13 @@ class ChilmanStack(Stack):
             versioned=False,
         )
 
+        log_group = logs.LogGroup(
+            self,
+            "ProxyFunctionLogs",
+            retention=LOG_RETENTION_DAYS,
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+
         function = lambda_.Function(
             self,
             "ProxyFunction",
@@ -95,6 +104,7 @@ class ChilmanStack(Stack):
             code=lambda_.Code.from_asset(code_asset_path),
             timeout=Duration.seconds(LAMBDA_TIMEOUT_SECONDS),
             memory_size=512,
+            log_group=log_group,
             environment={
                 "CHILMAN_MODEL_ID": model_id,
                 "CHILMAN_MODEL_REGION": model_region,
@@ -169,4 +179,5 @@ class ChilmanStack(Stack):
         self.archive_key = archive_key
         self.archive_bucket = archive_bucket
         self.function = function
+        self.function_log_group = log_group
         self.http_api = http_api

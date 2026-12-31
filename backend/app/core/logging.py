@@ -9,6 +9,7 @@ from app.core.settings import Settings
 
 _PAYLOAD_ATTR = "chilman_payload"
 _ROUTED_LOGGERS = ("uvicorn", "uvicorn.access", "uvicorn.error", "fastapi")
+_QUIET_LOGGERS = ("mangum", "botocore")
 _LEVEL_WIDTH = 6
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
 _FIELD_ORDER = (
@@ -18,6 +19,7 @@ _FIELD_ORDER = (
     "request_id",
     "app_id",
     "exception_class",
+    "aws_error_code",
     "masked_type_counts",
 )
 
@@ -32,6 +34,7 @@ class LogFields(BaseModel):
     duration_ms: int | None = None
     masked_type_counts: dict[str, int] | None = None
     exception_class: str | None = None
+    aws_error_code: str | None = None
 
 
 def _scrub(value: str) -> str:
@@ -112,6 +115,8 @@ def configure_logging(settings: Settings) -> None:
     root.setLevel(logging.INFO)
     for name in _ROUTED_LOGGERS:
         _attach(logging.getLogger(name), handlers, propagate=False)
+    for name in _QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 def safe_log(logger: logging.Logger, level: int, event: str, fields: LogFields) -> None:
