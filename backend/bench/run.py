@@ -97,24 +97,34 @@ def _filter_split(samples: list[Sample], split: Split) -> list[Sample]:
     return [sample for sample in samples if sample.split == split]
 
 
-def _score_entry(
-    name: str,
-    build: Callable[[contextlib.ExitStack], BenchDetector],
-    critical: bool,
+BuiltDetector = tuple[str, BenchDetector | None, bool, str | None]
+
+
+def _build_once(
+    active_plan: DetectorPlan,
     stack: contextlib.ExitStack,
-    samples: list[Sample],
-) -> DetectorResult:
-    try:
-        detector = build(stack)
-    except DetectorUnavailable as error:
-        if critical:
-            raise
-        return _not_run(name, error.reason)
-    except ImportError:
-        if critical:
-            raise
-        return _not_run(name, "ImportError")
-    return score(detector, samples)
+) -> list[BuiltDetector]:
+    built: list[BuiltDetector] = []
+    for name, build, critical in active_plan:
+        try:
+            detector = build(stack)
+            built.append((name, detector, critical, None))
+        except DetectorUnavailable as error:
+            if critical:
+                raise
+            built.append((name, None, critical, error.reason))
+        except ImportError:
+            if critical:
+                raise
+            built.append((name, None, critical, "ImportError"))
+    return built
+
+
+def _score_built(built: list[BuiltDetector], samples: list[Sample]) -> list[DetectorResult]:
+    return [
+        _not_run(name, reason) if detector is None else score(detector, samples)
+        for name, detector, _critical, reason in built
+    ]
 
 
 def _public_output_path(output: Path, override: Path | None) -> Path:
@@ -141,20 +151,24 @@ def run(
         return code
 
     samples = _filter_split(load_dataset(dataset_path), split)
-    public_samples = load_public_set(public_path) if public_path is not None else None
+    public_samples: list[Sample] | None = None
+    public_skipped = 0
+    if public_path is not None:
+        loaded = load_public_set(public_path)
+        public_samples = loaded.samples
+        public_skipped = loaded.skipped
+        if public_skipped:
+            print(
+                f"public set: skipped {public_skipped} row(s) in languages the benchmark does not support",
+                file=sys.stderr,
+            )
+
     active_plan = plan if plan is not None else default_plan()
 
     with contextlib.ExitStack() as stack:
-        detectors_results = [
-            _score_entry(name, build, critical, stack, samples)
-            for name, build, critical in active_plan
-        ]
-        public_results = None
-        if public_samples is not None:
-            public_results = [
-                _score_entry(name, build, critical, stack, public_samples)
-                for name, build, critical in active_plan
-            ]
+        built = _build_once(active_plan, stack)
+        detectors_results = _score_built(built, samples)
+        public_results = _score_built(built, public_samples) if public_samples is not None else None
 
     results = BenchmarkResults(
         generated_at=datetime.now(UTC),

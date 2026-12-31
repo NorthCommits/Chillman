@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import NamedTuple
 
 from app.detect.types import Detection, IdentifierType
 from bench.models import Language, Sample, Split
@@ -29,6 +30,11 @@ _LANGUAGE_MAP: dict[str, Language] = {
 PUBLIC_SET_LICENCE = "CC0-1.0"
 
 
+class PublicSetLoad(NamedTuple):
+    samples: list[Sample]
+    skipped: int
+
+
 def _manifest_languages(manifest_path: Path | None) -> set[str] | None:
     if manifest_path is None or not manifest_path.exists():
         return None
@@ -36,12 +42,15 @@ def _manifest_languages(manifest_path: Path | None) -> set[str] | None:
     raw = payload.get("languages") or payload.get("language") or []
     if isinstance(raw, str):
         return {raw}
+    if isinstance(raw, dict):
+        return {str(code) for code in raw.keys()}
     return {str(code) for code in raw}
 
 
-def load_public_set(path: Path, manifest_path: Path | None = None) -> list[Sample]:
+def load_public_set(path: Path, manifest_path: Path | None = None) -> PublicSetLoad:
     allowed = _manifest_languages(manifest_path)
     samples: list[Sample] = []
+    skipped = 0
     position = 0
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -50,13 +59,12 @@ def load_public_set(path: Path, manifest_path: Path | None = None) -> list[Sampl
         position += 1
         language_code = record.get("language", "")
         if allowed is not None and language_code not in allowed:
-            raise ValueError(
-                f"public set entry {position} has language {language_code!r} "
-                f"not listed in manifest {sorted(allowed)}"
-            )
-        if language_code and language_code not in _LANGUAGE_MAP:
-            raise ValueError(f"public set entry {position} has unknown language {language_code!r}")
-        language = _LANGUAGE_MAP.get(language_code, Language.EN)
+            skipped += 1
+            continue
+        if language_code not in _LANGUAGE_MAP:
+            skipped += 1
+            continue
+        language = _LANGUAGE_MAP[language_code]
         spans: list[Detection] = []
         for entity in record.get("entities", []):
             identifier_type = _ENTITY_MAP.get(entity.get("type", ""))
@@ -79,4 +87,4 @@ def load_public_set(path: Path, manifest_path: Path | None = None) -> list[Sampl
                 tags=[record.get("category", "public")],
             )
         )
-    return samples
+    return PublicSetLoad(samples=samples, skipped=skipped)

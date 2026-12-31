@@ -135,6 +135,26 @@ def test_run_writes_public_results_file(tmp_path: Path) -> None:
     assert parsed.sample_count == 4
 
 
+def test_run_reuses_detector_across_main_and_public_sets(tmp_path: Path, capsys) -> None:
+    builds: dict[str, int] = {}
+
+    def _build(stack) -> _FakeChilman:
+        builds["chilman"] = builds.get("chilman", 0) + 1
+        return _FakeChilman()
+
+    code = run(
+        Split.TUNE,
+        tmp_path / "results.json",
+        freeze_path=tmp_path / "test.sha256",
+        plan=[("chilman_rules", _build, True)],
+        public_path=FIXTURES / "public_set_sample.jsonl",
+    )
+    assert code == 0
+    assert builds["chilman"] == 1
+    captured = capsys.readouterr()
+    assert "skipped 1 row(s)" in captured.err
+
+
 def test_cached_detector_hits_cache_on_second_run(tmp_path: Path) -> None:
     inner = _CountingDetector()
     cache_dir = tmp_path / ".cache"

@@ -20,13 +20,14 @@ Snapshot on 2026-12-31.
 | Part | State |
 |---|---|
 | Core proxy: detect, tokenise, consent, vault, archive, events, restore | Built and tested |
-| Chat route, admin routes, playground route | Built and tested |
-| Benchmark harness (plan 2): dataset, scorer, four detectors | Built, runs on tune split |
-| Web playground (Vite + React) | Built, hosted via S3 + CloudFront stack |
-| AWS CDK stacks and Lambda packaging (no Docker) | Deployed to `ap-south-1` |
+| Chat and admin routes | Built, tested and deployed to `ap-south-1` |
+| Playground route (`POST /v1/playground/run`) | Built and tested, not deployed |
+| Benchmark harness (plan 2): dataset, scorer, five detector setups | Built; no full run yet |
+| Web playground (Vite + React) | Built, not deployed |
+| CDK stacks | Core proxy stack deployed to `ap-south-1`; the web (S3 + CloudFront) stack is not deployed |
 | LLM provider | OpenAI-compatible by default (Groq's `openai/gpt-oss-20b`); Bedrock is wired |
 | Live Bedrock chat | Waiting on account-level access for `openai.gpt-oss-20b-1:0` in `ap-south-1` |
-| Benchmark Comprehend detector | Waiting on Amazon Comprehend subscription on this account |
+| Benchmark Comprehend detector | Blocked by an account policy on this account |
 | Red-team agent, console, generative UI | Not built |
 
 All test suites run on moto fakes and do not call AWS.
@@ -150,7 +151,7 @@ Copy `backend/.env.example` to `backend/.env` and fill the values. `CHILMAN_LLM_
 
 ### AWS resources
 
-The backend needs real DynamoDB tables (`chilman-main`, `chilman-keys`), two KMS keys and an S3 bucket to run against anything except the test suite. Create them with the CDK deploy below, then paste the output ids into `backend/.env` (`CHILMAN_KMS_KEY_ID`, `CHILMAN_ARCHIVE_KMS_KEY_ID`, `CHILMAN_ARCHIVE_BUCKET`).
+The backend needs real DynamoDB tables (`chilman-main`, `chilman-keys`), two KMS keys and an S3 bucket to run against anything except the test suite. Create them with the CDK deploy below. The stack does not publish the created ids as CloudFormation outputs; look them up after deploy (for example `aws dynamodb list-tables --region ap-south-1`, `aws kms list-aliases --region ap-south-1`, `aws s3 ls`) and paste them into `backend/.env` under `CHILMAN_KMS_KEY_ID`, `CHILMAN_ARCHIVE_KMS_KEY_ID` and `CHILMAN_ARCHIVE_BUCKET`.
 
 If you sign in with `aws login`, boto3 needs the CRT provider. `boto3[crt]` is in the dev dependency group, so a plain `uv sync` picks it up. Standalone scripts need the extra explicitly:
 
@@ -199,10 +200,10 @@ The plan-2 benchmark compares Chilman's rule detector against Presidio, Amazon C
 cd backend
 uv run --group bench python -m bench.dataset.generate
 uv run --group bench python -m bench.dataset.review
-uv run --group bench python -m bench.run --split tune --output ../web/public/results.tune.json
+uv run --group bench python -m bench.run --split tune --output bench/.cache/results.tune.json
 ```
 
-`generate` writes `backend/bench/data/dataset.jsonl`. `review` writes a readable `backend/bench/.cache/review.md` for owner review: every message by split and language with its labelled values and types. `run --split tune` scores the tune split and emits a JSON report.
+`generate` writes `backend/bench/data/dataset.jsonl`. `review` writes a readable `backend/bench/.cache/review.md` for owner review: every message by split and language with its labelled values and types. `run --split tune` scores the tune split and emits a JSON report. No full tune or test run has been done yet; results are not published.
 
 The `test` split is only runnable after `backend/bench/data/test.sha256` is written by `bench.dataset.freeze`, and freeze is run only after the owner approves the dataset.
 
@@ -219,7 +220,7 @@ npm test           # Vitest
 npm run build      # static bundle in web/dist
 ```
 
-The playground calls `POST /v1/playground/run`, caps the text area at 1000 characters, and persists nothing. The UI has no styling applied yet.
+`npm run dev` proxies `/v1` to `http://localhost:8000`, so the backend from the previous section serves the playground directly. The playground calls `POST /v1/playground/run`, caps the text area at 1000 characters, and persists nothing. The UI has no styling applied yet.
 
 ## Tests
 
@@ -234,18 +235,18 @@ Both Python suites run on moto and need no AWS access.
 
 ## Deploy with CDK
 
-CDK never invokes Docker. The Lambda package is built up front.
+CDK never invokes Docker. The Lambda package is built up front. The web bundle has to be built with the API Gateway URL in `VITE_API_URL`, because the CloudFront stack copies `web/dist` at synth time and a bundle without that variable talks to no backend.
 
 ```
 cd backend && uv run python scripts/build_lambda.py
-cd web     && npm run build
+cd web     && VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com npm run build
 ```
 
 Put the two SSM SecureStrings once before the first deploy (names match `CHILMAN_HASH_SECRET_PARAMETER` and `CHILMAN_LLM_API_KEY_PARAMETER`):
 
 ```
-aws ssm put-parameter --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"
-aws ssm put-parameter --name /chilman/llm_api_key --type SecureString --value "<groq-key>"
+aws ssm put-parameter --region ap-south-1 --name /chilman/hash_secret --type SecureString --value "$(openssl rand -hex 32)"
+aws ssm put-parameter --region ap-south-1 --name /chilman/llm_api_key --type SecureString --value "<groq-key>"
 ```
 
 Then from `infra/`:
@@ -257,7 +258,7 @@ uv run cdk synth --all
 uv run cdk deploy --all
 ```
 
-The backend stack provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. The web stack provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`.
+The backend stack provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. The web stack provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`; it is only synthesised when `web/dist` is present on disk. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs.
 
 ## Project layout
 

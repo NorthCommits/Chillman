@@ -29,7 +29,7 @@ export type PlaygroundResult =
   | { kind: "network_error" };
 
 function baseUrl(): string {
-  return import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+  return import.meta.env.VITE_API_URL ?? "";
 }
 
 export async function runPlayground(
