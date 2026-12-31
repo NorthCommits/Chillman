@@ -81,8 +81,13 @@ class BedrockModelClient:
         except (ConnectTimeoutError, ReadTimeoutError):
             raise ModelTimeoutError(status_code=504, reason="model_timeout") from None
         except ClientError as error:
-            if error.response["Error"]["Code"] in _TIMEOUT_CODES:
-                raise ModelTimeoutError(status_code=504, reason="model_timeout") from None
-            raise ModelFailedError(status_code=502, reason="model_error") from None
+            code = error.response["Error"]["Code"]
+            if code in _TIMEOUT_CODES:
+                raise ModelTimeoutError(
+                    status_code=504, reason="model_timeout", aws_error_code=code
+                ) from None
+            raise ModelFailedError(
+                status_code=502, reason="model_error", aws_error_code=code
+            ) from None
         except Exception:
             raise ModelFailedError(status_code=502, reason="model_error") from None

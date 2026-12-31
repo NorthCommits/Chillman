@@ -227,3 +227,30 @@ def test_us_west_template_passes_model_region_env(us_west_template: Template) ->
     )
 
 
+def test_lambda_has_explicit_log_group_with_30_day_retention(template: Template) -> None:
+    log_groups = template.find_resources(
+        "AWS::Logs::LogGroup", {"Properties": {"RetentionInDays": 30}}
+    )
+    assert len(log_groups) == 1, (
+        f"expected one 30-day log group, found {list(log_groups.keys())}"
+    )
+    log_group_logical_id = next(iter(log_groups))
+
+    functions = template.find_resources("AWS::Lambda::Function")
+    assert functions, "no Lambda function in template"
+    for resource in functions.values():
+        logging_config = resource["Properties"].get("LoggingConfig")
+        assert logging_config is not None, "Lambda is missing LoggingConfig"
+        referenced = json.dumps(logging_config.get("LogGroup"))
+        assert log_group_logical_id in referenced, (
+            f"Lambda LoggingConfig does not reference {log_group_logical_id}: {logging_config}"
+        )
+
+
+def test_no_deprecated_log_retention_custom_resource(template: Template) -> None:
+    deprecated = template.find_resources("Custom::LogRetention")
+    assert not deprecated, (
+        f"deprecated logRetention custom resource present: {list(deprecated.keys())}"
+    )
+
+

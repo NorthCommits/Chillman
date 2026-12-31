@@ -168,6 +168,44 @@ def test_exception_payload_never_reaches_any_output(tmp_path, monkeypatch, capfd
         get_settings.cache_clear()
 
 
+def test_third_party_loggers_are_quieted(settings: Settings, capsys):
+    configure_logging(settings)
+    mangum = logging.getLogger("mangum")
+    botocore = logging.getLogger("botocore")
+    assert mangum.level == logging.WARNING
+    assert botocore.level == logging.WARNING
+
+    mangum.info("INFO line from mangum with ABCPE1234F")
+    botocore.info("INFO line from botocore with ABCPE1234F")
+    out = capsys.readouterr().out
+    assert "INFO line" not in out
+    assert "ABCPE1234F" not in out
+
+
+def test_third_party_warnings_hide_message_text(settings: Settings, capsys):
+    configure_logging(settings)
+    logging.getLogger("mangum").warning("warning body ABCPE1234F")
+    logging.getLogger("botocore").warning("warning body ABCPE1234F")
+    lines = _lines(capsys)
+    assert any("logger=mangum" in line for line in lines)
+    assert any("logger=botocore" in line for line in lines)
+    assert all("ABCPE1234F" not in line for line in lines)
+    assert all("warning body" not in line for line in lines)
+
+
+def test_log_fields_accept_aws_error_code(settings: Settings, capsys):
+    configure_logging(settings)
+    logger = logging.getLogger("chilman.test.aws")
+    safe_log(logger, logging.WARNING, "chilman_error", LogFields(
+        request_id="req-x",
+        status=502,
+        exception_class="ModelFailedError",
+        aws_error_code="ThrottlingException",
+    ))
+    [line] = _lines(capsys)
+    assert "aws_error_code=ThrottlingException" in line
+
+
 def test_request_completed_log_uses_route_template(tmp_path, monkeypatch, capfd):
     _set_minimal_env(monkeypatch)
     log_path = tmp_path / "chilman.log"

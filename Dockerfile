@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir uv \
 
 COPY backend /app/backend
 WORKDIR /app/backend
-RUN uv sync --locked --no-dev \
+RUN uv sync --locked \
     && chown -R app:app /app
 
 USER app

@@ -18,6 +18,7 @@ dev = [
     "pytest",
     "moto[all]",
     "httpx",
+    "boto3[crt]",
 ]
 
 [tool.pytest.ini_options]
