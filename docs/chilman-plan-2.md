@@ -104,6 +104,8 @@ aws bedrock delete-guardrail --region ap-south-1 --guardrail-identifier <id from
 
 If CloudFront is refused, stop and ask before Task 6.
 
+**Step 6 results (owner, 2026-12-31):** `comprehend:DetectPiiEntities` is denied by a service control policy; Comprehend cannot be called from this account. Bedrock Guardrails works in `ap-south-1`. CloudFront listing is allowed. Task 5 must handle Comprehend as `not_run` without a scored row, and Task 6 may proceed.
+
 ---
 
 ## Wave 1
@@ -210,8 +212,10 @@ Read `backend/bench/data/dataset.jsonl`, check the messages and labels, and ask 
 - Consumes: `score`, `BenchDetector`, `DetectorUnavailable`, `load_dataset`, `test_split_sha256`
 - Produces: `python -m bench.run --split tune|test --output <path>` writing `BenchmarkResults`
 
-- [ ] **Step 1:** Write tests with botocore stubs: Comprehend `IN_AADHAAR` and `IN_PERMANENT_ACCOUNT_NUMBER` map to `AADHAAR` and `PAN`; unmapped types are dropped; Devanagari text offsets slice correctly; a Guardrails match that appears twice yields two detections; `AccessDeniedException` or `SubscriptionRequiredException` produces a `not_run` result with the error code only; a second run makes no AWS calls (cache); `--split test` exits with an error when `test.sha256` is missing or does not match.
+- [ ] **Step 1:** Write tests with botocore stubs: Comprehend `IN_AADHAAR` and `IN_PERMANENT_ACCOUNT_NUMBER` map to `AADHAAR` and `PAN`; unmapped types are dropped; Devanagari text offsets slice correctly; a Guardrails match that appears twice yields two detections; `AccessDeniedException` or `SubscriptionRequiredException` produces a `not_run` result with the error code only; a second run makes no AWS calls (cache); `--split test` exits with an error when `test.sha256` is missing or does not match. Also assert that the adapter's guardrail config sets both `inputAction: ANONYMIZE` and `inputEnabled: true` on every PII entity and every regex, for the built-in and the custom-patterns passes.
 - [ ] **Step 2 to 4:** Confirm failure, implement, confirm pass. Guardrails runs twice: built-in types, then with custom patterns. Read the licence of `Pranshurs/ylemis-india-pii-benchmark` before writing its loader; if unclear, skip it and report why.
+
+**Guardrails PII config.** Each `piiEntitiesConfig` entry and each `regexesConfig` entry must set `inputAction: ANONYMIZE` and `inputEnabled: true`. With only `action: ANONYMIZE`, `ApplyGuardrail` with `source=INPUT` returned `NONE` in the Wave 0 probe. Test that the adapter's guardrail config sets both fields on every entry.
 
 ### Task 6 (Lane B): Web hosting stack
 
