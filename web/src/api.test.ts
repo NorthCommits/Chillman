@@ -1,5 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, assertType } from "vitest";
 import { runPlayground } from "./api";
+import type { IdentifierType } from "./api";
+
+assertType<IdentifierType>("BANK_ACCOUNT");
+// @ts-expect-error - "ACCOUNT" must not be part of the IdentifierType union
+assertType<IdentifierType>("ACCOUNT");
+// @ts-expect-error - unknown strings must not pass; the union must not fall back to string
+assertType<IdentifierType>("UNKNOWN");
 
 describe("runPlayground", () => {
   let fetchMock: ReturnType<typeof vi.fn>;

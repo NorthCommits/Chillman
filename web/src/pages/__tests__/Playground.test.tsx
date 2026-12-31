@@ -134,6 +134,65 @@ describe("Playground", () => {
     expect(notice.textContent).toMatch(/names and addresses are not masked/i);
   });
 
+  it("fetch rejection shows an error and keeps the typed text", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("network down"));
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
+    await user.clear(textarea);
+    await user.type(textarea, "hello world");
+    await user.click(screen.getByRole("button", { name: /run/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/network error/i);
+    expect(textarea.value).toBe("hello world");
+  });
+
+  it("invalid JSON body shows an error and keeps the typed text", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("not json {", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
+    await user.clear(textarea);
+    await user.type(textarea, "keep me");
+    await user.click(screen.getByRole("button", { name: /run/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/network error/i);
+    expect(textarea.value).toBe("keep me");
+  });
+
+  it("disables Run and shows a running indicator while the request is in flight", async () => {
+    let resolveFetch: (value: Response) => void = () => {};
+    const pending = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+    fetchMock.mockReturnValueOnce(pending);
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    const runButton = screen.getByRole("button", { name: /run/i });
+    await user.click(runButton);
+
+    expect(runButton).toBeDisabled();
+    expect(screen.getByText(/running/i)).toBeInTheDocument();
+
+    resolveFetch(okResponse(MASKED_ONLY));
+    expect(await screen.findByText("My PAN is <PAN_1>")).toBeInTheDocument();
+    expect(runButton).not.toBeDisabled();
+  });
+
+  it("textarea caps input at 1000 characters", () => {
+    render(<Playground />);
+    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
+    expect(textarea.maxLength).toBe(1000);
+  });
+
   it("renders replies as text, not HTML", async () => {
     const payload: PlaygroundResponse = {
       masked_text: "x",

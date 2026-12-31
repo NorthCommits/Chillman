@@ -4,6 +4,7 @@ import { runPlayground } from "../api";
 import type { PlaygroundResponse } from "../api";
 
 const EXAMPLE_TEXT = "My PAN is ABCPE1234F";
+const MAX_TEXT_LENGTH = 1000;
 
 const NOTICE =
   "Use made-up data only. Masked text is sent to a model in the United States. " +
@@ -14,7 +15,8 @@ type RunState =
   | { kind: "loading" }
   | { kind: "ok"; input: string; response: PlaygroundResponse }
   | { kind: "throttled" }
-  | { kind: "error"; status: number };
+  | { kind: "error"; status: number }
+  | { kind: "network_error" };
 
 export default function Playground() {
   const [text, setText] = useState(EXAMPLE_TEXT);
@@ -47,6 +49,7 @@ export default function Playground() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={4}
+          maxLength={MAX_TEXT_LENGTH}
         />
         <label>
           <input
@@ -56,7 +59,10 @@ export default function Playground() {
           />
           Ask the model
         </label>
-        <button type="submit">Run</button>
+        <button type="submit" disabled={state.kind === "loading"}>
+          Run
+        </button>
+        {state.kind === "loading" && <span role="status">Running...</span>}
       </form>
 
       {state.kind === "throttled" && (
@@ -64,6 +70,9 @@ export default function Playground() {
       )}
       {state.kind === "error" && (
         <p role="alert">Request failed ({state.status})</p>
+      )}
+      {state.kind === "network_error" && (
+        <p role="alert">Network error. Please try again.</p>
       )}
 
       {ok && (
