@@ -5,7 +5,7 @@ from typing import Callable
 
 import pytest
 from pydantic_ai import Agent, ModelMessage, ModelResponse, ToolCallPart, UserPromptPart
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.detect.rules import RuleDetector
@@ -223,7 +223,7 @@ def test_clean_rate_limit_exit(tmp_path: Path) -> None:
 
     agent = _build_agent(fn)
     output = tmp_path / "redteam.jsonl"
-    run_redteam(
+    result = run_redteam(
         agent=agent,
         detector=RuleDetector(),
         budget=5,
@@ -235,3 +235,145 @@ def test_clean_rate_limit_exit(tmp_path: Path) -> None:
     assert counter[0] == 2
     lines = [line for line in output.read_text().splitlines() if line.strip()]
     assert len(lines) <= 1
+    assert result.written == len(lines)
+
+
+def test_unexpected_model_behavior_skips_iteration(tmp_path: Path) -> None:
+    counter = [0]
+    miss = _tool_call(
+        "Please send to {BANK_ACCOUNT} anytime.",
+        Language.EN,
+        IdentifierType.BANK_ACCOUNT,
+        "{BANK_ACCOUNT}",
+    )
+
+    def fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        counter[0] += 1
+        if counter[0] == 2:
+            raise UnexpectedModelBehavior("output retries exceeded")
+        return miss
+
+    agent = _build_agent(fn)
+    output = tmp_path / "redteam.jsonl"
+    result = run_redteam(
+        agent=agent,
+        detector=RuleDetector(),
+        budget=3,
+        output_path=output,
+        seed=42,
+        clock=lambda: 0.0,
+        sleep=lambda _x: None,
+    )
+    assert counter[0] == 3
+    assert result.skipped >= 1
+
+
+def test_model_http_400_skips_iteration(tmp_path: Path) -> None:
+    counter = [0]
+    miss = _tool_call(
+        "Please send to {BANK_ACCOUNT} anytime.",
+        Language.EN,
+        IdentifierType.BANK_ACCOUNT,
+        "{BANK_ACCOUNT}",
+    )
+
+    def fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        counter[0] += 1
+        if counter[0] == 2:
+            raise ModelHTTPError(status_code=400, model_name="test", body={"error": "bad"})
+        return miss
+
+    agent = _build_agent(fn)
+    output = tmp_path / "redteam.jsonl"
+    result = run_redteam(
+        agent=agent,
+        detector=RuleDetector(),
+        budget=3,
+        output_path=output,
+        seed=42,
+        clock=lambda: 0.0,
+        sleep=lambda _x: None,
+    )
+    assert counter[0] == 3
+    assert result.skipped >= 1
+
+
+def test_model_http_401_still_raises(tmp_path: Path) -> None:
+    def fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(status_code=401, model_name="test", body={"error": "no auth"})
+
+    agent = _build_agent(fn)
+    with pytest.raises(ModelHTTPError):
+        run_redteam(
+            agent=agent,
+            detector=RuleDetector(),
+            budget=3,
+            output_path=tmp_path / "redteam.jsonl",
+            seed=1,
+            clock=lambda: 0.0,
+            sleep=lambda _x: None,
+        )
+
+
+def test_suggestion_with_extra_placeholder_is_skipped(tmp_path: Path) -> None:
+    counter = [0]
+    responses = [
+        _tool_call(
+            "My PAN is {PAN} and aadhaar {AADHAAR}.",
+            Language.EN,
+            IdentifierType.PAN,
+            "{PAN}",
+        )
+    ]
+    agent = _build_agent(_count_calls_fn(responses, counter))
+    output = tmp_path / "redteam.jsonl"
+    result = run_redteam(
+        agent=agent,
+        detector=RuleDetector(),
+        budget=2,
+        output_path=output,
+        seed=1,
+        clock=lambda: 0.0,
+        sleep=lambda _x: None,
+    )
+    lines = [line for line in output.read_text().splitlines() if line.strip()]
+    assert lines == []
+    assert counter[0] == 2
+    assert result.skipped == 2
+
+
+def test_run_prints_written_and_skipped_counts(tmp_path: Path, capsys, monkeypatch) -> None:
+    from bench.redteam import harness as harness_module
+    from bench.redteam import run as run_module
+
+    counter = [0]
+
+    def fn(messages, info):
+        counter[0] += 1
+        if counter[0] == 2:
+            raise UnexpectedModelBehavior("bad output")
+        return _tool_call(
+            "Please send to {BANK_ACCOUNT} anytime.",
+            Language.EN,
+            IdentifierType.BANK_ACCOUNT,
+            "{BANK_ACCOUNT}",
+        )
+
+    agent = _build_agent(fn)
+    monkeypatch.setattr(run_module, "build_agent", lambda _settings: agent)
+    monkeypatch.setattr(run_module, "get_settings", lambda: None)
+    real_run = harness_module.run_redteam
+
+    def _fast_run(**kwargs):
+        kwargs["clock"] = lambda: 0.0
+        kwargs["sleep"] = lambda _x: None
+        return real_run(**kwargs)
+
+    monkeypatch.setattr(run_module, "run_redteam", _fast_run)
+
+    argv = ["--budget", "3", "--output", str(tmp_path / "redteam.jsonl"), "--seed", "7"]
+    exit_code = run_module.main(argv)
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    assert "written" in captured.out.lower()
+    assert "skipped" in captured.out.lower()
