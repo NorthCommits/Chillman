@@ -1,8 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import DarkBand, {
   EXAMPLE_CAPTION,
   EXAMPLE_SPANS,
+  FRAME_CAPTIONS,
   StoryboardFrame,
   type StoryboardSpan,
 } from "../DarkBand";
@@ -98,6 +102,23 @@ describe("DarkBand", () => {
 
   it("default EXAMPLE_SPANS contains at least one identifier so the illustration holds", () => {
     expect(EXAMPLE_SPANS.some((span) => span.kind === "identifier")).toBe(true);
+  });
+
+  it("frame captions match the approved wording", () => {
+    expect(FRAME_CAPTIONS.before).toBe("Before: as typed");
+    expect(FRAME_CAPTIONS.passing).toBe("Passing: our server finds identifiers");
+    expect(FRAME_CAPTIONS.after).toBe("After: tokens in place");
+    render(<DarkBand spans={SPANS} />);
+    for (const caption of Object.values(FRAME_CAPTIONS)) {
+      expect(screen.getByText(caption)).toBeInTheDocument();
+    }
+  });
+
+  it("does not ship a window global override hatch in production code", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, "..", "DarkBand.tsx"), "utf8");
+    expect(source).not.toMatch(/__DARKBAND_OVERRIDE__/);
+    expect(source).not.toMatch(/window\s+as\s+unknown/);
   });
 });
 

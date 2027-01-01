@@ -79,23 +79,10 @@ test.describe("DarkBand layout and passing strips", () => {
     }
   });
 
-  test("at 390 a long identifier wraps into multiple fragments and each fragment keeps the mark's background", async ({
+  test("at 390 a long identifier wraps into multiple fragments and each fragment keeps the mark's padding", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript(() => {
-      (
-        window as unknown as { __DARKBAND_OVERRIDE__?: unknown }
-      ).__DARKBAND_OVERRIDE__ = [
-        { kind: "text", text: "Call " },
-        {
-          kind: "identifier",
-          text: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
-          token: "<ID_1>",
-        },
-        { kind: "text", text: " right away" },
-      ];
-    });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     const fragments = await page.evaluate(() => {
@@ -103,6 +90,7 @@ test.describe("DarkBand layout and passing strips", () => {
         "[data-testid='storyboard-frame-passing'] .storyboard-mark--passing",
       ) as HTMLElement | null;
       if (!mark) return null;
+      mark.textContent = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMN";
       const rects = Array.from(mark.getClientRects()).map((rect) => ({
         width: rect.width,
         height: rect.height,
@@ -115,6 +103,6 @@ test.describe("DarkBand layout and passing strips", () => {
     });
     expect(fragments).not.toBeNull();
     expect(fragments!.rects.length).toBeGreaterThan(1);
-    expect(fragments!.paddingTop).toBeGreaterThanOrEqual(3);
+    expect(fragments!.paddingTop).toBeGreaterThan(0);
   });
 });

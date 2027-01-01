@@ -18,9 +18,9 @@ export const EXAMPLE_SPANS: readonly StoryboardSpan[] = [
   { kind: "text", text: "." },
 ];
 
-const FRAME_CAPTIONS: Record<StoryboardState, string> = {
-  before: "Before: raw identifiers",
-  passing: "Passing: masked in flight",
+export const FRAME_CAPTIONS: Record<StoryboardState, string> = {
+  before: "Before: as typed",
+  passing: "Passing: our server finds identifiers",
   after: "After: tokens in place",
 };
 
@@ -88,7 +88,6 @@ export interface DarkBandProps {
 }
 
 export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
-  const effectiveSpans = resolveSpans(spans);
   return (
     <section
       className="darkband"
@@ -100,37 +99,26 @@ export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
           {EXAMPLE_CAPTION}
         </h2>
         <p className="darkband-live" data-testid="darkband-live">
-          <Sentence spans={effectiveSpans} state="after" />
+          <Sentence spans={spans} state="after" />
         </p>
         <div className="storyboard">
           <StoryboardFrame
             state="before"
             caption={FRAME_CAPTIONS.before}
-            spans={effectiveSpans}
+            spans={spans}
           />
           <StoryboardFrame
             state="passing"
             caption={FRAME_CAPTIONS.passing}
-            spans={effectiveSpans}
+            spans={spans}
           />
           <StoryboardFrame
             state="after"
             caption={FRAME_CAPTIONS.after}
-            spans={effectiveSpans}
+            spans={spans}
           />
         </div>
       </div>
     </section>
   );
-}
-
-function resolveSpans(
-  spans: readonly StoryboardSpan[],
-): readonly StoryboardSpan[] {
-  if (typeof window === "undefined") return spans;
-  const override = (
-    window as unknown as { __DARKBAND_OVERRIDE__?: readonly StoryboardSpan[] }
-  ).__DARKBAND_OVERRIDE__;
-  if (override && Array.isArray(override)) return override;
-  return spans;
 }

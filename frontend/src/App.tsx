@@ -12,7 +12,13 @@ export default function App() {
     <>
       <NavBar pathname={pathname} />
       <main className="page">
-        {onScoreboard ? <Scoreboard /> : <Playground />}
+        {onScoreboard ? (
+          <div className="page-content">
+            <Scoreboard />
+          </div>
+        ) : (
+          <Playground />
+        )}
       </main>
       <Footer commitSha={COMMIT_SHA} />
     </>

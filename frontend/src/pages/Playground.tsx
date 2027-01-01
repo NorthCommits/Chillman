@@ -118,20 +118,22 @@ export default function Playground() {
   }
 
   return (
-    <article className="playground">
-      <PageHeader title={HERO_H1} />
-      <p className="playground-lead">{HERO_LEAD}</p>
-      <Field
-        value={text}
-        onChange={handleTextChange}
-        examples={EXAMPLES}
-        onUseExample={handleUseExample}
-        useModel={useModel}
-        onToggleModel={handleToggleModel}
-        onRun={onRun}
-        state={fieldState}
-      />
+    <>
+      <article className="playground page-content">
+        <PageHeader title={HERO_H1} />
+        <p className="playground-lead">{HERO_LEAD}</p>
+        <Field
+          value={text}
+          onChange={handleTextChange}
+          examples={EXAMPLES}
+          onUseExample={handleUseExample}
+          useModel={useModel}
+          onToggleModel={handleToggleModel}
+          onRun={onRun}
+          state={fieldState}
+        />
+      </article>
       <DarkBand />
-    </article>
+    </>
   );
 }
