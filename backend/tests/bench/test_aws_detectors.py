@@ -389,3 +389,10 @@ def test_guardrails_custom_patterns_respect_bedrock_limits() -> None:
     assert 1 <= len(_CUSTOM_REGEXES) <= 30
     for entry in _CUSTOM_REGEXES:
         assert 1 <= len(entry["pattern"]) <= 500
+
+
+def test_guardrails_custom_patterns_do_not_use_unicode_escape() -> None:
+    from bench.detectors.guardrails import _CUSTOM_REGEXES
+
+    offenders = [entry["name"] for entry in _CUSTOM_REGEXES if "\\u" in entry["pattern"]]
+    assert offenders == [], f"Bedrock rejects \\u escapes; found in: {offenders}"
