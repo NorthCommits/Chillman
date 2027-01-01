@@ -88,10 +88,11 @@ def _to_number_words(value: str) -> str:
 
 
 def _make_pan(rng: random.Random) -> str:
-    letters = "".join(rng.choice(string.ascii_uppercase) for _ in range(5))
+    first_three = "".join(rng.choice(string.ascii_uppercase) for _ in range(3))
+    fifth = rng.choice(string.ascii_uppercase)
     digits = "".join(rng.choice(string.digits) for _ in range(4))
     tail = rng.choice(string.ascii_uppercase)
-    return f"{letters}{digits}{tail}"
+    return f"{first_three}P{fifth}{digits}{tail}"
 
 
 def _make_phone(rng: random.Random) -> str:

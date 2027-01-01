@@ -231,20 +231,52 @@ def test_catalogue_minimums() -> None:
 
 
 _LOOKALIKE_DIGITS = re.compile(r"\b\d{10,16}\b")
-_LOOKALIKE_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
-_LOOKALIKE_IFSC = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
+_LOOKALIKE_NEAR_PAN = re.compile(r"\b[A-Z]{5}\d{5,}[A-Z]\b")
+_LOOKALIKE_NEAR_IFSC = re.compile(r"\b[A-Z]{4}[1-9][A-Z0-9]{6}\b")
+
+_DETECTOR_PAN = re.compile(r"\b[A-Za-z]{5}[0-9]{4}[A-Za-z]\b")
+_DETECTOR_IFSC = re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b")
 
 
 def has_lookalike(text: str) -> bool:
     if _LOOKALIKE_DIGITS.search(text):
         return True
-    if _LOOKALIKE_PAN.search(text):
+    if _LOOKALIKE_NEAR_PAN.search(text):
         return True
-    if _LOOKALIKE_IFSC.search(text):
+    if _LOOKALIKE_NEAR_IFSC.search(text):
         return True
     if "@" in text:
         return True
     return False
+
+
+def test_no_clean_sample_matches_pan_regex(samples: list) -> None:
+    offenders = [s.id for s in samples if not s.spans and _DETECTOR_PAN.search(s.text)]
+    assert offenders == [], f"clean samples match the PAN regex: {offenders}"
+
+
+def test_no_clean_sample_matches_ifsc_regex(samples: list) -> None:
+    offenders = [s.id for s in samples if not s.spans and _DETECTOR_IFSC.search(s.text)]
+    assert offenders == [], f"clean samples match the IFSC regex: {offenders}"
+
+
+def test_generated_pans_carry_p_as_fourth_letter(samples: list) -> None:
+    from app.detect.types import IdentifierType
+
+    offenders: list[tuple[str, str]] = []
+    for sample in samples:
+        for span in sample.spans:
+            if span.identifier_type != IdentifierType.PAN:
+                continue
+            slice_text = sample.text[span.start : span.end]
+            if " " in slice_text:
+                parts = slice_text.split()
+                if len(parts) != 10 or parts[3].lower() != "pee":
+                    offenders.append((sample.id, slice_text))
+            else:
+                if len(slice_text) != 10 or slice_text[3].upper() != "P":
+                    offenders.append((sample.id, slice_text))
+    assert offenders == [], f"PAN spans missing P as fourth letter: {offenders}"
 
 
 def test_clean_lookalike_floor_tune(samples: list) -> None:

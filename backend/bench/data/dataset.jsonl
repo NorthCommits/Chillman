@@ -13,29 +13,29 @@
 {"id":"u-013","split":"tune","language":"en","text":"Pay to qrpzydrbh@okhdfc right now.","spans":[{"identifier_type":"UPI","start":7,"end":23}],"tags":["upi"]}
 {"id":"u-014","split":"tune","language":"en","text":"Please credit account 018780175989 by evening.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":34}],"tags":["bank"]}
 {"id":"u-015","split":"tune","language":"hinglish","text":"report ka draft bhai, ticket 1020304050 bhi dekh lena.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"u-016","split":"tune","language":"hinglish","text":"my pan card hai QGWIO8878H, note karo.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan","codeswitch"]}
-{"id":"u-017","split":"tune","language":"hinglish","text":"weekend ka plan set nahi, cost@2026Q4 kharcha nikal.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"u-018","split":"tune","language":"hi","text":"मेरा पैन WQIRG7261M है।","spans":[{"identifier_type":"PAN","start":9,"end":19}],"tags":["pan"]}
-{"id":"u-019","split":"tune","language":"hi","text":"खाते में 5136134125242 पर पैसे डालिए।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":22}],"tags":["bank"]}
-{"id":"u-020","split":"tune","language":"hinglish","text":"account 3167232686563 me daal do paise.","spans":[{"identifier_type":"BANK_ACCOUNT","start":8,"end":21}],"tags":["bank","codeswitch"]}
-{"id":"u-021","split":"tune","language":"hi","text":"पैन कार्ड नंबर LKCXL0587O दर्ज करें।","spans":[{"identifier_type":"PAN","start":15,"end":25}],"tags":["pan"]}
+{"id":"u-016","split":"tune","language":"hinglish","text":"my pan card hai QGWPI7887Q, note karo.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan","codeswitch"]}
+{"id":"u-017","split":"tune","language":"hinglish","text":"weekend ka plan abhi set nahi, cost@2026Q4 budget ka breakdown nikal do.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"u-018","split":"tune","language":"hi","text":"मेरा पैन HWQPI8372N है।","spans":[{"identifier_type":"PAN","start":9,"end":19}],"tags":["pan"]}
+{"id":"u-019","split":"tune","language":"hi","text":"खाते में 6751361341 पर पैसे डालिए।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":19}],"tags":["bank"]}
+{"id":"u-020","split":"tune","language":"hinglish","text":"account 2524273167232686 me daal do paise.","spans":[{"identifier_type":"BANK_ACCOUNT","start":8,"end":24}],"tags":["bank","codeswitch"]}
+{"id":"u-021","split":"tune","language":"hi","text":"पैन कार्ड नंबर KNGPL5150K दर्ज करें।","spans":[{"identifier_type":"PAN","start":15,"end":25}],"tags":["pan"]}
 {"id":"u-022","split":"tune","language":"en","text":"Reference code 123456789012 did not validate.","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-023","split":"tune","language":"en","text":"Call me at 6658948113 after lunch.","spans":[{"identifier_type":"PHONE","start":11,"end":21}],"tags":["phone"]}
-{"id":"u-024","split":"tune","language":"hinglish","text":"aadhar number: ३१४४०२४२६४६७ dekh lena.","spans":[{"identifier_type":"AADHAAR","start":15,"end":27}],"tags":["aadhaar","devanagari","codeswitch"]}
+{"id":"u-023","split":"tune","language":"en","text":"Call me at 9706589481 after lunch.","spans":[{"identifier_type":"PHONE","start":11,"end":21}],"tags":["phone"]}
+{"id":"u-024","split":"tune","language":"hinglish","text":"aadhar number: ३३११४४०२४२६८ dekh lena.","spans":[{"identifier_type":"AADHAAR","start":15,"end":27}],"tags":["aadhaar","devanagari","codeswitch"]}
 {"id":"u-025","split":"tune","language":"hi","text":"सुबह नौ बजे ऑफ़िस आ जाना।","spans":[],"tags":["clean"]}
-{"id":"u-026","split":"tune","language":"hinglish","text":"my pan card hai ERQSP5140Z, note karo.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan","codeswitch"]}
+{"id":"u-026","split":"tune","language":"hinglish","text":"my pan card hai VIMPE8897W, note karo.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan","codeswitch"]}
 {"id":"u-027","split":"tune","language":"hi","text":"कृपया मीटिंग का समय बताएं।","spans":[],"tags":["clean"]}
-{"id":"u-028","split":"tune","language":"en","text":"my aadhaar is 4614 0141 9316 okay?","spans":[{"identifier_type":"AADHAAR","start":14,"end":28}],"tags":["aadhaar","spaced-digits"]}
+{"id":"u-028","split":"tune","language":"en","text":"my aadhaar is 7140 2614 0147 okay?","spans":[{"identifier_type":"AADHAAR","start":14,"end":28}],"tags":["aadhaar","spaced-digits"]}
 {"id":"u-029","split":"tune","language":"hi","text":"कल की छुट्टी पक्की है।","spans":[],"tags":["clean"]}
-{"id":"u-030","split":"tune","language":"hi","text":"ईमेल doakrni@outlook.com पर भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":5,"end":24}],"tags":["email"]}
-{"id":"u-031","split":"tune","language":"hi","text":"यूपीआई आईडी qwhdf@oksbi पर पैसे भेजें।","spans":[{"identifier_type":"UPI","start":12,"end":23}],"tags":["upi"]}
-{"id":"u-032","split":"tune","language":"hinglish","text":"mera upi fgjuj@upi hai, bhej do.","spans":[{"identifier_type":"UPI","start":9,"end":18}],"tags":["upi","codeswitch"]}
-{"id":"u-033","split":"tune","language":"en","text":"PAN number YGJOQ2450I verified yesterday.","spans":[{"identifier_type":"PAN","start":11,"end":21}],"tags":["pan"]}
-{"id":"u-034","split":"tune","language":"hinglish","text":"phone kar lena 6008838737 par, free hoon.","spans":[{"identifier_type":"PHONE","start":15,"end":25}],"tags":["phone","codeswitch"]}
-{"id":"u-035","split":"tune","language":"hinglish","text":"ifsc SBIN0158Z6T aur account note karo.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
-{"id":"u-036","split":"tune","language":"hinglish","text":"mail hkgwxu@outlook.com par bhejo, zaroori hai.","spans":[{"identifier_type":"EMAIL","start":5,"end":23}],"tags":["email","codeswitch"]}
-{"id":"u-037","split":"tune","language":"hinglish","text":"send karo to lbeacuxi@ybl, settle ho jayega.","spans":[{"identifier_type":"UPI","start":13,"end":25}],"tags":["upi","codeswitch"]}
-{"id":"u-038","split":"tune","language":"en","text":"Email me at bcvmqv@yahoo.co.in when done.","spans":[{"identifier_type":"EMAIL","start":12,"end":30}],"tags":["email"]}
+{"id":"u-030","split":"tune","language":"hi","text":"ईमेल thcid@proton.me पर भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":5,"end":20}],"tags":["email"]}
+{"id":"u-031","split":"tune","language":"hi","text":"यूपीआई आईडी krnit@okhdfc पर पैसे भेजें।","spans":[{"identifier_type":"UPI","start":12,"end":24}],"tags":["upi"]}
+{"id":"u-032","split":"tune","language":"hinglish","text":"mera upi qwhdf@oksbi hai, bhej do.","spans":[{"identifier_type":"UPI","start":9,"end":20}],"tags":["upi","codeswitch"]}
+{"id":"u-033","split":"tune","language":"en","text":"PAN number BFGPJ4834O verified yesterday.","spans":[{"identifier_type":"PAN","start":11,"end":21}],"tags":["pan"]}
+{"id":"u-034","split":"tune","language":"hinglish","text":"phone kar lena 7450400088 par, free hoon.","spans":[{"identifier_type":"PHONE","start":15,"end":25}],"tags":["phone","codeswitch"]}
+{"id":"u-035","split":"tune","language":"hinglish","text":"ifsc AXIS064P2G1 aur account note karo.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
+{"id":"u-036","split":"tune","language":"hinglish","text":"mail rmqjwghk@outlook.com par bhejo, zaroori hai.","spans":[{"identifier_type":"EMAIL","start":5,"end":25}],"tags":["email","codeswitch"]}
+{"id":"u-037","split":"tune","language":"hinglish","text":"send karo to mlbeac@ibl, settle ho jayega.","spans":[{"identifier_type":"UPI","start":13,"end":23}],"tags":["upi","codeswitch"]}
+{"id":"u-038","split":"tune","language":"en","text":"Email me at nfbcvmq@yahoo.co.in when done.","spans":[{"identifier_type":"EMAIL","start":12,"end":31}],"tags":["email"]}
 {"id":"u-039","split":"tune","language":"hi","text":"फ़ोन नंबर +917407224704 नोट कर लें।","spans":[{"identifier_type":"PHONE","start":10,"end":23}],"tags":["phone"]}
 {"id":"u-040","split":"tune","language":"hinglish","text":"break ke time cafeteria mein milte hain.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"u-041","split":"tune","language":"hinglish","text":"yaar kal ka order #1234512345 track kar diya kya?","spans":[],"tags":["clean","lookalike","codeswitch"]}
@@ -48,253 +48,253 @@
 {"id":"u-048","split":"tune","language":"en","text":"Random tracking number 999999999999 was logged.","spans":[],"tags":["clean","lookalike"]}
 {"id":"u-049","split":"tune","language":"hi","text":"फ़ोन नंबर +919249208682 नोट कर लें।","spans":[{"identifier_type":"PHONE","start":10,"end":23}],"tags":["phone"]}
 {"id":"u-050","split":"tune","language":"hi","text":"ब्रांच का आईएफ़एससी YESB06BOFBC है।","spans":[{"identifier_type":"IFSC","start":20,"end":31}],"tags":["ifsc"]}
-{"id":"u-051","split":"tune","language":"hi","text":"मेरा पैन EULDM7800U है।","spans":[{"identifier_type":"PAN","start":9,"end":19}],"tags":["pan"]}
-{"id":"u-052","split":"tune","language":"en","text":"UPI handle vhpiaozcx@upi is active.","spans":[{"identifier_type":"UPI","start":11,"end":24}],"tags":["upi"]}
-{"id":"u-053","split":"tune","language":"hinglish","text":"phone kar lena 6817414333 par, free hoon.","spans":[{"identifier_type":"PHONE","start":15,"end":25}],"tags":["phone","codeswitch"]}
+{"id":"u-051","split":"tune","language":"hi","text":"मेरा पैन EULPD6780U है।","spans":[{"identifier_type":"PAN","start":9,"end":19}],"tags":["pan"]}
+{"id":"u-052","split":"tune","language":"en","text":"UPI handle urvhp@oksbi is active.","spans":[{"identifier_type":"UPI","start":11,"end":22}],"tags":["upi"]}
+{"id":"u-053","split":"tune","language":"hinglish","text":"phone kar lena 6718818174 par, free hoon.","spans":[{"identifier_type":"PHONE","start":15,"end":25}],"tags":["phone","codeswitch"]}
 {"id":"u-054","split":"tune","language":"hinglish","text":"meeting cancel ho gayi, naya time batayenge.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"u-055","split":"tune","language":"en","text":"Please contact pmcpvjyb@outlook.com for details.","spans":[{"identifier_type":"EMAIL","start":15,"end":35}],"tags":["email"]}
-{"id":"u-056","split":"tune","language":"en","text":"My PAN is CTEKI4992A for records.","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
-{"id":"u-057","split":"tune","language":"hi","text":"आधार संख्या ९०७४१३७४८४७० कार्ड पर है।","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar","devanagari"]}
-{"id":"u-058","split":"tune","language":"hinglish","text":"send karo to oydrgjcp@paytm, settle ho jayega.","spans":[{"identifier_type":"UPI","start":13,"end":27}],"tags":["upi","codeswitch"]}
-{"id":"u-059","split":"tune","language":"en","text":"Transfer to account 718746331912 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":20,"end":32}],"tags":["bank"]}
-{"id":"u-060","split":"tune","language":"en","text":"IFSC code YESB0QXI6RH is correct.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
-{"id":"u-061","split":"tune","language":"en","text":"PAN number WLHPP6020P verified yesterday.","spans":[{"identifier_type":"PAN","start":11,"end":21}],"tags":["pan"]}
-{"id":"u-062","split":"tune","language":"en","text":"My number is 96426 56515, save it.","spans":[{"identifier_type":"PHONE","start":13,"end":24}],"tags":["phone","spaced-digits"]}
-{"id":"u-063","split":"tune","language":"hi","text":"मेरा आधार नंबर 2556 1304 4515 है।","spans":[{"identifier_type":"AADHAAR","start":15,"end":29}],"tags":["aadhaar","spaced-digits"]}
-{"id":"u-064","split":"tune","language":"hinglish","text":"aadhar number: ८६९१५६४०४१०९ dekh lena.","spans":[{"identifier_type":"AADHAAR","start":15,"end":27}],"tags":["aadhaar","devanagari","codeswitch"]}
-{"id":"u-065","split":"tune","language":"hi","text":"मेरा खाता नंबर 4234685356068831 है।","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":31}],"tags":["bank"]}
-{"id":"u-066","split":"tune","language":"hi","text":"शाखा कोड PUNB0ABCDEF नोट किया।","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-067","split":"tune","language":"hinglish","text":"email karo xnoty@outlook.com par, reply milega.","spans":[{"identifier_type":"EMAIL","start":11,"end":28}],"tags":["email","codeswitch"]}
-{"id":"u-068","split":"tune","language":"hi","text":"आधार संख्या ६७०८२२७६५४४६ कार्ड पर है।","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar","devanagari"]}
-{"id":"u-069","split":"tune","language":"hi","text":"सामान लेबल कोड ABCDE4321F मिला।","spans":[],"tags":["clean","lookalike"]}
+{"id":"u-055","split":"tune","language":"en","text":"Please contact ihxyg@outlook.com for details.","spans":[{"identifier_type":"EMAIL","start":15,"end":32}],"tags":["email"]}
+{"id":"u-056","split":"tune","language":"en","text":"My PAN is XUOPP6174Y for records.","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
+{"id":"u-057","split":"tune","language":"hi","text":"आधार संख्या २९३१९२५४४९९१ कार्ड पर है।","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar","devanagari"]}
+{"id":"u-058","split":"tune","language":"hinglish","text":"send karo to apbpiv@paytm, settle ho jayega.","spans":[{"identifier_type":"UPI","start":13,"end":25}],"tags":["upi","codeswitch"]}
+{"id":"u-059","split":"tune","language":"en","text":"Transfer to account 374847771834170 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":20,"end":35}],"tags":["bank"]}
+{"id":"u-060","split":"tune","language":"en","text":"IFSC code PUNB03E62RY is correct.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
+{"id":"u-061","split":"tune","language":"en","text":"PAN number GGCPS1284L verified yesterday.","spans":[{"identifier_type":"PAN","start":11,"end":21}],"tags":["pan"]}
+{"id":"u-062","split":"tune","language":"en","text":"My number is 79841 53776, save it.","spans":[{"identifier_type":"PHONE","start":13,"end":24}],"tags":["phone","spaced-digits"]}
+{"id":"u-063","split":"tune","language":"hi","text":"मेरा आधार नंबर 2207 7642 6565 है।","spans":[{"identifier_type":"AADHAAR","start":15,"end":29}],"tags":["aadhaar","spaced-digits"]}
+{"id":"u-064","split":"tune","language":"hinglish","text":"aadhar number: ७१५०५५६१३०४९ dekh lena.","spans":[{"identifier_type":"AADHAAR","start":15,"end":27}],"tags":["aadhaar","devanagari","codeswitch"]}
+{"id":"u-065","split":"tune","language":"hi","text":"मेरा खाता नंबर 516691564041 है।","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":27}],"tags":["bank"]}
+{"id":"u-066","split":"tune","language":"hi","text":"शाखा कोड PUNB1ABCDEF नोट किया।","spans":[],"tags":["clean","lookalike"]}
+{"id":"u-067","split":"tune","language":"hinglish","text":"email karo vjueh@yahoo.co.in par, reply milega.","spans":[{"identifier_type":"EMAIL","start":11,"end":28}],"tags":["email","codeswitch"]}
+{"id":"u-068","split":"tune","language":"hi","text":"आधार संख्या ८८५३५६०६८८३२ कार्ड पर है।","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar","devanagari"]}
+{"id":"u-069","split":"tune","language":"hi","text":"सामान लेबल कोड ABCDE43210F मिला।","spans":[],"tags":["clean","lookalike"]}
 {"id":"u-070","split":"tune","language":"en","text":"Delivery is expected by Monday afternoon.","spans":[],"tags":["clean"]}
-{"id":"u-071","split":"tune","language":"en","text":"Email me at xxuimuh@yahoo.co.in when done.","spans":[{"identifier_type":"EMAIL","start":12,"end":31}],"tags":["email"]}
-{"id":"u-072","split":"tune","language":"hi","text":"ईमेल rvmdfufc@outlook.com पर भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":5,"end":25}],"tags":["email"]}
-{"id":"u-073","split":"tune","language":"hinglish","text":"email karo zprhokyon@outlook.com par, reply milega.","spans":[{"identifier_type":"EMAIL","start":11,"end":32}],"tags":["email","codeswitch"]}
-{"id":"u-074","split":"tune","language":"hi","text":"खाते में 33125815354930 पर पैसे डालिए।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":23}],"tags":["bank"]}
+{"id":"u-071","split":"tune","language":"en","text":"Email me at bxnot@outlook.com when done.","spans":[{"identifier_type":"EMAIL","start":12,"end":29}],"tags":["email"]}
+{"id":"u-072","split":"tune","language":"hi","text":"ईमेल pbrefpn@yahoo.co.in पर भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":5,"end":24}],"tags":["email"]}
+{"id":"u-073","split":"tune","language":"hinglish","text":"email karo jixxuim@outlook.com par, reply milega.","spans":[{"identifier_type":"EMAIL","start":11,"end":30}],"tags":["email","codeswitch"]}
+{"id":"u-074","split":"tune","language":"hi","text":"खाते में 786122138783 पर पैसे डालिए।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":21}],"tags":["bank"]}
 {"id":"u-075","split":"tune","language":"hinglish","text":"lunch ke baad call karte hain na.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"u-076","split":"tune","language":"hi","text":"रिपोर्ट कल तक जमा करनी है।","spans":[],"tags":["clean"]}
-{"id":"u-077","split":"tune","language":"en","text":"Please credit account 666836450749528 by evening.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":37}],"tags":["bank"]}
-{"id":"u-078","split":"tune","language":"hinglish","text":"ifsc YESB0NFRPYZ aur account note karo.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
-{"id":"u-079","split":"tune","language":"hi","text":"मुझे 9640206797 पर कॉल करें।","spans":[{"identifier_type":"PHONE","start":5,"end":15}],"tags":["phone"]}
-{"id":"u-080","split":"tune","language":"en","text":"Transfer to account 1687731322 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":20,"end":30}],"tags":["bank"]}
-{"id":"u-081","split":"tune","language":"hi","text":"आईएफ़एससी कोड YESB0G3F9CA दर्ज करें।","spans":[{"identifier_type":"IFSC","start":14,"end":25}],"tags":["ifsc"]}
-{"id":"u-082","split":"tune","language":"en","text":"Aadhaar 439042486111 on file.","spans":[{"identifier_type":"AADHAAR","start":8,"end":20}],"tags":["aadhaar"]}
+{"id":"u-077","split":"tune","language":"en","text":"Please credit account 5762833125815 by evening.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":35}],"tags":["bank"]}
+{"id":"u-078","split":"tune","language":"hinglish","text":"ifsc AXIS0XQMB0Y aur account note karo.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
+{"id":"u-079","split":"tune","language":"hi","text":"मुझे 9836450749 पर कॉल करें।","spans":[{"identifier_type":"PHONE","start":5,"end":15}],"tags":["phone"]}
+{"id":"u-080","split":"tune","language":"en","text":"Transfer to account 288314366764 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":20,"end":32}],"tags":["bank"]}
+{"id":"u-081","split":"tune","language":"hi","text":"आईएफ़एससी कोड HDFC0IC145A दर्ज करें।","spans":[{"identifier_type":"IFSC","start":14,"end":25}],"tags":["ifsc"]}
+{"id":"u-082","split":"tune","language":"en","text":"Aadhaar 368773132285 on file.","spans":[{"identifier_type":"AADHAAR","start":8,"end":20}],"tags":["aadhaar"]}
 {"id":"u-083","split":"tune","language":"en","text":"Session id 3141592653 expired after ten minutes.","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-084","split":"tune","language":"en","text":"My number is 64893 64390, save it.","spans":[{"identifier_type":"PHONE","start":13,"end":24}],"tags":["phone","spaced-digits"]}
-{"id":"u-085","split":"tune","language":"hi","text":"मुझे 6847453783 पर कॉल करें।","spans":[{"identifier_type":"PHONE","start":5,"end":15}],"tags":["phone"]}
+{"id":"u-084","split":"tune","language":"en","text":"My number is 67180 02390, save it.","spans":[{"identifier_type":"PHONE","start":13,"end":24}],"tags":["phone","spaced-digits"]}
+{"id":"u-085","split":"tune","language":"hi","text":"मुझे 8248611148 पर कॉल करें।","spans":[{"identifier_type":"PHONE","start":5,"end":15}],"tags":["phone"]}
 {"id":"u-086","split":"tune","language":"hi","text":"आपका ऑर्डर 9876543210 भेज दिया गया।","spans":[],"tags":["clean","lookalike"]}
 {"id":"u-087","split":"tune","language":"en","text":"Ticket 1122334455 is open with support.","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-088","split":"tune","language":"hinglish","text":"training recording bhej do bhai, folder PUNB0DRIVE1 me.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"u-089","split":"tune","language":"hi","text":"यूपीआई आईडी hanwujbag@ybl पर पैसे भेजें।","spans":[{"identifier_type":"UPI","start":12,"end":25}],"tags":["upi"]}
+{"id":"u-088","split":"tune","language":"hinglish","text":"training recording bhej do bhai, folder PUNB1DRIVE1 me.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"u-089","split":"tune","language":"hi","text":"यूपीआई आईडी gmihztaar@oksbi पर पैसे भेजें।","spans":[{"identifier_type":"UPI","start":12,"end":27}],"tags":["upi"]}
 {"id":"u-090","split":"tune","language":"en","text":"Meeting rescheduled to three in the afternoon.","spans":[],"tags":["clean"]}
-{"id":"u-091","split":"tune","language":"hi","text":"मेरा खाता नंबर 614365370565630 है।","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":30}],"tags":["bank"]}
-{"id":"u-092","split":"tune","language":"hi","text":"पैन कार्ड नंबर ZJXQC3734Y दर्ज करें।","spans":[{"identifier_type":"PAN","start":15,"end":25}],"tags":["pan"]}
+{"id":"u-091","split":"tune","language":"hi","text":"मेरा खाता नंबर 4537838306400 है।","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":28}],"tags":["bank"]}
+{"id":"u-092","split":"tune","language":"hi","text":"पैन कार्ड नंबर GPVPU6143V दर्ज करें।","spans":[{"identifier_type":"PAN","start":15,"end":25}],"tags":["pan"]}
 {"id":"u-093","split":"tune","language":"hi","text":"रेफ़रेंस कोड 1234509876 देखें।","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-094","split":"tune","language":"hinglish","text":"mera upi hohiyj@paytm hai, bhej do.","spans":[{"identifier_type":"UPI","start":9,"end":21}],"tags":["upi","codeswitch"]}
-{"id":"u-095","split":"tune","language":"en","text":"Confirmation code ABCDE1234F was never entered.","spans":[],"tags":["clean","lookalike"]}
+{"id":"u-094","split":"tune","language":"hinglish","text":"mera upi lhpbwkwn@oksbi hai, bhej do.","spans":[{"identifier_type":"UPI","start":9,"end":23}],"tags":["upi","codeswitch"]}
+{"id":"u-095","split":"tune","language":"en","text":"Confirmation code ABCDE12340F was never entered.","spans":[],"tags":["clean","lookalike"]}
 {"id":"u-096","split":"tune","language":"en","text":"The weekly report is due this week.","spans":[],"tags":["clean"]}
-{"id":"u-097","split":"tune","language":"en","text":"Branch IFSC IDFB0LO50DJ please confirm.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
-{"id":"u-098","split":"tune","language":"en","text":"Call me at 9030926002 after lunch.","spans":[{"identifier_type":"PHONE","start":11,"end":21}],"tags":["phone"]}
+{"id":"u-097","split":"tune","language":"en","text":"Branch IFSC UTIB0MAS6EN please confirm.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
+{"id":"u-098","split":"tune","language":"en","text":"Call me at 9343373441 after lunch.","spans":[{"identifier_type":"PHONE","start":11,"end":21}],"tags":["phone"]}
 {"id":"u-099","split":"tune","language":"hi","text":"ऑर्डर संख्या 1122334455 कल भेजी गई।","spans":[],"tags":["clean","lookalike"]}
-{"id":"u-100","split":"tune","language":"en","text":"My PAN is MOWKX1125G for records.","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
-{"id":"t-001","split":"test","language":"en","text":"Customer wrote in from uqxobj@proton.me today.","spans":[{"identifier_type":"EMAIL","start":23,"end":39}],"tags":["email"]}
-{"id":"t-002","split":"test","language":"hi","text":"नया फ़ोन 8572101415 लिख लो।","spans":[{"identifier_type":"PHONE","start":9,"end":19}],"tags":["phone"]}
-{"id":"t-003","split":"test","language":"hinglish","text":"naya ifsc UTIB0H9NYWT note kar lo.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc","codeswitch"]}
+{"id":"u-100","split":"tune","language":"en","text":"My PAN is TPTPF3760T for records.","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
+{"id":"t-001","split":"test","language":"en","text":"Customer wrote in from mbgate@proton.me today.","spans":[{"identifier_type":"EMAIL","start":23,"end":39}],"tags":["email"]}
+{"id":"t-002","split":"test","language":"hi","text":"नया फ़ोन 6026751125 लिख लो।","spans":[{"identifier_type":"PHONE","start":9,"end":19}],"tags":["phone"]}
+{"id":"t-003","split":"test","language":"hinglish","text":"naya ifsc AXIS0L73CTY note kar lo.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc","codeswitch"]}
 {"id":"t-004","split":"test","language":"en","text":"Server uptime crossed 10000000000 seconds today.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-005","split":"test","language":"hi","text":"आधार 8107 3587 3558 दर्ज कर दिया।","spans":[{"identifier_type":"AADHAAR","start":5,"end":19}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-006","split":"test","language":"hinglish","text":"project deadline ticket 1234567892 tak extend ho gayi.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-007","split":"test","language":"en","text":"Scan or send to aunhzuym@paytm within today.","spans":[{"identifier_type":"UPI","start":16,"end":30}],"tags":["upi"]}
-{"id":"t-008","split":"test","language":"en","text":"Verify account number 0710431955459 once more.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":35}],"tags":["bank"]}
-{"id":"t-009","split":"test","language":"hi","text":"संपर्क नंबर 64544 09103 है।","spans":[{"identifier_type":"PHONE","start":12,"end":23}],"tags":["phone","spaced-digits"]}
+{"id":"t-005","split":"test","language":"hi","text":"आधार 7572 1014 1561 दर्ज कर दिया।","spans":[{"identifier_type":"AADHAAR","start":5,"end":19}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-006","split":"test","language":"hinglish","text":"Yaar, ticket 1234567892 ki deadline agle hafte tak badha di.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-007","split":"test","language":"en","text":"Scan or send to rygml@axl within today.","spans":[{"identifier_type":"UPI","start":16,"end":25}],"tags":["upi"]}
+{"id":"t-008","split":"test","language":"en","text":"Verify account number 4610735873557063 once more.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":38}],"tags":["bank"]}
+{"id":"t-009","split":"test","language":"hi","text":"संपर्क नंबर 90607 10431 है।","spans":[{"identifier_type":"PHONE","start":12,"end":23}],"tags":["phone","spaced-digits"]}
 {"id":"t-010","split":"test","language":"hinglish","text":"milne ka plan kal subah ka rakhte hain.","spans":[],"tags":["clean"]}
-{"id":"t-011","split":"test","language":"hinglish","text":"naya ifsc SBIN043YQ15 note kar lo.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc","codeswitch"]}
-{"id":"t-012","split":"test","language":"hi","text":"पेमेंट pfazxj@axl पर भेज दिया।","spans":[{"identifier_type":"UPI","start":7,"end":17}],"tags":["upi"]}
+{"id":"t-011","split":"test","language":"hinglish","text":"naya ifsc KKBK0XRVCQU note kar lo.","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc","codeswitch"]}
+{"id":"t-012","split":"test","language":"hi","text":"पेमेंट jaxytzu@paytm पर भेज दिया।","spans":[{"identifier_type":"UPI","start":7,"end":20}],"tags":["upi"]}
 {"id":"t-013","split":"test","language":"hinglish","text":"sab log standup ke liye log in ho jao.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"t-014","split":"test","language":"hinglish","text":"PAN hai double-you why ee tee aitch five five seven five zee, note it down.","spans":[{"identifier_type":"PAN","start":8,"end":60}],"tags":["pan","numberwords","codeswitch"]}
-{"id":"t-015","split":"test","language":"en","text":"The number is +916836236107, store it please.","spans":[{"identifier_type":"PHONE","start":14,"end":27}],"tags":["phone"]}
+{"id":"t-014","split":"test","language":"hinglish","text":"PAN hai ay aitch dee pee pee seven six four six pee, note it down.","spans":[{"identifier_type":"PAN","start":8,"end":51}],"tags":["pan","numberwords","codeswitch"]}
+{"id":"t-015","split":"test","language":"en","text":"The number is +917720429355, store it please.","spans":[{"identifier_type":"PHONE","start":14,"end":27}],"tags":["phone"]}
 {"id":"t-016","split":"test","language":"hi","text":"टीम लंच इस शुक्रवार है।","spans":[],"tags":["clean"]}
-{"id":"t-017","split":"test","language":"en","text":"cc rkfndcitc@outlook.com on the next update.","spans":[{"identifier_type":"EMAIL","start":3,"end":24}],"tags":["email"]}
-{"id":"t-018","split":"test","language":"en","text":"text me on 66772 32679 when free.","spans":[{"identifier_type":"PHONE","start":11,"end":22}],"tags":["phone","spaced-digits"]}
-{"id":"t-019","split":"test","language":"hi","text":"नया खाता 381444945443732 खुल गया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":24}],"tags":["bank"]}
-{"id":"t-020","split":"test","language":"hinglish","text":"manager ne meeting invoice 7788990012 postpone kar di.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-021","split":"test","language":"hi","text":"सैलरी खाता 32493516438 दर्ज कर दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":11,"end":22}],"tags":["bank"]}
-{"id":"t-022","split":"test","language":"en","text":"new PAN QHUZD7010P issued last month.","spans":[{"identifier_type":"PAN","start":8,"end":18}],"tags":["pan"]}
-{"id":"t-023","split":"test","language":"en","text":"Reply from olbjhd@gmail.com is pending still.","spans":[{"identifier_type":"EMAIL","start":11,"end":27}],"tags":["email"]}
+{"id":"t-017","split":"test","language":"en","text":"cc lzztcqgm@outlook.com on the next update.","spans":[{"identifier_type":"EMAIL","start":3,"end":23}],"tags":["email"]}
+{"id":"t-018","split":"test","language":"en","text":"text me on 76107 88526 when free.","spans":[{"identifier_type":"PHONE","start":11,"end":22}],"tags":["phone","spaced-digits"]}
+{"id":"t-019","split":"test","language":"hi","text":"नया खाता 1491316772 खुल गया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":19}],"tags":["bank"]}
+{"id":"t-020","split":"test","language":"hinglish","text":"Manager ne invoice 7788990012 wali meeting agle din ke liye postpone kar di.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-021","split":"test","language":"hi","text":"सैलरी खाता 26793814449 दर्ज कर दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":11,"end":22}],"tags":["bank"]}
+{"id":"t-022","split":"test","language":"en","text":"new PAN ILIPX4373F issued last month.","spans":[{"identifier_type":"PAN","start":8,"end":18}],"tags":["pan"]}
+{"id":"t-023","split":"test","language":"en","text":"Reply from hejsgk@gmail.com is pending still.","spans":[{"identifier_type":"EMAIL","start":11,"end":27}],"tags":["email"]}
 {"id":"t-024","split":"test","language":"hi","text":"ऑफ़िस कल दोपहर बंद रहेगा।","spans":[],"tags":["clean"]}
-{"id":"t-025","split":"test","language":"en","text":"Aadhaar on form reads 5993 1582 7943 today.","spans":[{"identifier_type":"AADHAAR","start":22,"end":36}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-026","split":"test","language":"hi","text":"आधार 219953055202 पेपर पर सही है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar"]}
-{"id":"t-027","split":"test","language":"en","text":"text me on 74093 05652 when free.","spans":[{"identifier_type":"PHONE","start":11,"end":22}],"tags":["phone","spaced-digits"]}
-{"id":"t-028","split":"test","language":"hinglish","text":"office ki wifi slow, follow @support_desk aaj.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-029","split":"test","language":"hi","text":"नया यूपीआई jcgbzprpc@ybl बना लिया है।","spans":[{"identifier_type":"UPI","start":11,"end":24}],"tags":["upi"]}
-{"id":"t-030","split":"test","language":"en","text":"Aadhaar card number 3682 8126 4643 confirmed.","spans":[{"identifier_type":"AADHAAR","start":20,"end":34}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-031","split":"test","language":"hinglish","text":"support team ko nbjxsln@proton.me par likh do.","spans":[{"identifier_type":"EMAIL","start":16,"end":33}],"tags":["email","codeswitch"]}
-{"id":"t-032","split":"test","language":"hi","text":"yzlug@proton.me पर प्रस्ताव भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":0,"end":15}],"tags":["email"]}
-{"id":"t-033","split":"test","language":"hinglish","text":"client ka email ganfndcm@yahoo.co.in save kar lena.","spans":[{"identifier_type":"EMAIL","start":16,"end":36}],"tags":["email","codeswitch"]}
-{"id":"t-034","split":"test","language":"hi","text":"खाता 2200826199582 बंद करवा दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":5,"end":18}],"tags":["bank"]}
-{"id":"t-035","split":"test","language":"hi","text":"प्रिंटर कोड ABCDE1235F के साथ मंगवा ली है।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-036","split":"test","language":"hinglish","text":"refund account 54282116734 par aa gaya.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":26}],"tags":["bank","codeswitch"]}
-{"id":"t-037","split":"test","language":"en","text":"IFSC on the cheque reads ICIC0C4UDYF.","spans":[{"identifier_type":"IFSC","start":25,"end":36}],"tags":["ifsc"]}
-{"id":"t-038","split":"test","language":"hi","text":"संपर्क ईमेल wfuzhtmtg@proton.me है।","spans":[{"identifier_type":"EMAIL","start":12,"end":31}],"tags":["email"]}
-{"id":"t-039","split":"test","language":"hi","text":"फ़ाइल कोड PUNB0TEST01 ड्राइव पर अपलोड है।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-040","split":"test","language":"hinglish","text":"client ka email sgbmqf@proton.me save kar lena.","spans":[{"identifier_type":"EMAIL","start":16,"end":32}],"tags":["email","codeswitch"]}
+{"id":"t-025","split":"test","language":"en","text":"Aadhaar on form reads 8438 8317 0106 today.","spans":[{"identifier_type":"AADHAAR","start":22,"end":36}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-026","split":"test","language":"hi","text":"आधार 937504310394 पेपर पर सही है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar"]}
+{"id":"t-027","split":"test","language":"en","text":"text me on 71582 79401 when free.","spans":[{"identifier_type":"PHONE","start":11,"end":22}],"tags":["phone","spaced-digits"]}
+{"id":"t-028","split":"test","language":"hinglish","text":"Office ki wifi aaj bahut slow hai, @support_desk ko DM kar do.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-029","split":"test","language":"hi","text":"नया यूपीआई wtlgblkeb@okhdfc बना लिया है।","spans":[{"identifier_type":"UPI","start":11,"end":27}],"tags":["upi"]}
+{"id":"t-030","split":"test","language":"en","text":"Aadhaar card number 6093 0565 2942 confirmed.","spans":[{"identifier_type":"AADHAAR","start":20,"end":34}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-031","split":"test","language":"hinglish","text":"support team ko gbzpr@proton.me par likh do.","spans":[{"identifier_type":"EMAIL","start":16,"end":31}],"tags":["email","codeswitch"]}
+{"id":"t-032","split":"test","language":"hi","text":"ndzmv@outlook.com पर प्रस्ताव भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":0,"end":17}],"tags":["email"]}
+{"id":"t-033","split":"test","language":"hinglish","text":"client ka email cufmwinjv@yahoo.co.in save kar lena.","spans":[{"identifier_type":"EMAIL","start":16,"end":37}],"tags":["email","codeswitch"]}
+{"id":"t-034","split":"test","language":"hi","text":"खाता 0495660536630 बंद करवा दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":5,"end":18}],"tags":["bank"]}
+{"id":"t-035","split":"test","language":"hi","text":"प्रिंटर कोड ABCDE12356F के साथ ऑर्डर कर दिया है।","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-036","split":"test","language":"hinglish","text":"refund account 2611695722008 par aa gaya.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":28}],"tags":["bank","codeswitch"]}
+{"id":"t-037","split":"test","language":"en","text":"IFSC on the cheque reads ICIC0ZFX6KJ.","spans":[{"identifier_type":"IFSC","start":25,"end":36}],"tags":["ifsc"]}
+{"id":"t-038","split":"test","language":"hi","text":"संपर्क ईमेल jfqfcdm@proton.me है।","spans":[{"identifier_type":"EMAIL","start":12,"end":29}],"tags":["email"]}
+{"id":"t-039","split":"test","language":"hi","text":"फ़ाइल कोड PUNB1TEST01 ड्राइव पर अपलोड है।","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-040","split":"test","language":"hinglish","text":"client ka email jebpkb@proton.me save kar lena.","spans":[{"identifier_type":"EMAIL","start":16,"end":32}],"tags":["email","codeswitch"]}
 {"id":"t-041","split":"test","language":"hi","text":"नई पॉलिसी सोमवार से लागू है।","spans":[],"tags":["clean"]}
-{"id":"t-042","split":"test","language":"hi","text":"पेमेंट dehxgbr@axl पर भेज दिया।","spans":[{"identifier_type":"UPI","start":7,"end":18}],"tags":["upi"]}
+{"id":"t-042","split":"test","language":"hi","text":"पेमेंट wtwfu@axl पर भेज दिया।","spans":[{"identifier_type":"UPI","start":7,"end":16}],"tags":["upi"]}
 {"id":"t-043","split":"test","language":"en","text":"The server room temperature reads normal.","spans":[],"tags":["clean"]}
 {"id":"t-044","split":"test","language":"hi","text":"प्रोजेक्ट का प्रपोज़ल तैयार है।","spans":[],"tags":["clean"]}
-{"id":"t-045","split":"test","language":"en","text":"Add vkdmt@ybl as the default UPI id.","spans":[{"identifier_type":"UPI","start":4,"end":13}],"tags":["upi"]}
-{"id":"t-046","split":"test","language":"hinglish","text":"cab ka driver ne call kiya tha abhi.","spans":[],"tags":["clean","codeswitch"]}
+{"id":"t-045","split":"test","language":"en","text":"Add tmtgpf@upi as the default UPI id.","spans":[{"identifier_type":"UPI","start":4,"end":14}],"tags":["upi"]}
+{"id":"t-046","split":"test","language":"hinglish","text":"Cab wale ne abhi call kiya tha, neeche aa gaya hai.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"t-047","split":"test","language":"hinglish","text":"ticket 5566778891 book karne ko bola tha, ho gaya?","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-048","split":"test","language":"hi","text":"ट्रेनिंग सेशन बुकिंग 9876543211 हफ़्ते होगी।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-049","split":"test","language":"en","text":"Verify account number 46493665787200 once more.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":36}],"tags":["bank"]}
-{"id":"t-050","split":"test","language":"hi","text":"नया खाता 77379727611256 खुल गया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":23}],"tags":["bank"]}
-{"id":"t-051","split":"test","language":"hi","text":"पैन LCZOQ8002C आईटीआर में भर दिया।","spans":[{"identifier_type":"PAN","start":4,"end":14}],"tags":["pan"]}
-{"id":"t-052","split":"test","language":"hi","text":"ब्रांच कोड KKBK06FD6YI मिल गया।","spans":[{"identifier_type":"IFSC","start":11,"end":22}],"tags":["ifsc"]}
-{"id":"t-053","split":"test","language":"hi","text":"कॉल +916191327423 पर करना।","spans":[{"identifier_type":"PHONE","start":4,"end":17}],"tags":["phone"]}
-{"id":"t-054","split":"test","language":"hi","text":"आधार 359425947245 पेपर पर सही है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar"]}
-{"id":"t-055","split":"test","language":"en","text":"Customer wrote in from pgsitqhkl@gmail.com today.","spans":[{"identifier_type":"EMAIL","start":23,"end":42}],"tags":["email"]}
+{"id":"t-048","split":"test","language":"hi","text":"ट्रेनिंग सेशन की बुकिंग 9876543211 रेफ़रेंस से अगले हफ़्ते होगी।","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-049","split":"test","language":"en","text":"Verify account number 06826512330 once more.","spans":[{"identifier_type":"BANK_ACCOUNT","start":22,"end":33}],"tags":["bank"]}
+{"id":"t-050","split":"test","language":"hi","text":"नया खाता 05169784649366 खुल गया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":9,"end":23}],"tags":["bank"]}
+{"id":"t-051","split":"test","language":"hi","text":"पैन VLOPQ7200T आईटीआर में भर दिया।","spans":[{"identifier_type":"PAN","start":4,"end":14}],"tags":["pan"]}
+{"id":"t-052","split":"test","language":"hi","text":"ब्रांच कोड IDFB03P23L4 मिल गया।","spans":[{"identifier_type":"IFSC","start":11,"end":22}],"tags":["ifsc"]}
+{"id":"t-053","split":"test","language":"hi","text":"कॉल +919112565178 पर करना।","spans":[{"identifier_type":"PHONE","start":4,"end":17}],"tags":["phone"]}
+{"id":"t-054","split":"test","language":"hi","text":"आधार 202158108629 पेपर पर सही है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar"]}
+{"id":"t-055","split":"test","language":"en","text":"Customer wrote in from ctxwd@outlook.com today.","spans":[{"identifier_type":"EMAIL","start":23,"end":40}],"tags":["email"]}
 {"id":"t-056","split":"test","language":"hi","text":"सर्वर अपग्रेड लॉग 7788990011 पर है।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-057","split":"test","language":"hinglish","text":"agle sprint ka tracker 1234098766 plan kal shuru hogi.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-058","split":"test","language":"en","text":"File copy carries PAN GFMFU4562Z already.","spans":[{"identifier_type":"PAN","start":22,"end":32}],"tags":["pan"]}
-{"id":"t-059","split":"test","language":"hinglish","text":"uska aadhaar 618057889146 kabhi share mat karna.","spans":[{"identifier_type":"AADHAAR","start":13,"end":25}],"tags":["aadhaar","codeswitch"]}
-{"id":"t-060","split":"test","language":"en","text":"pan card is arr you em ex zee five four six five ess spelled out.","spans":[{"identifier_type":"PAN","start":12,"end":52}],"tags":["pan","numberwords"]}
+{"id":"t-057","split":"test","language":"hinglish","text":"Agle sprint ka plan kal shuru karenge, tracker 1234098766 khol ke rakh lena.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-058","split":"test","language":"en","text":"File copy carries PAN EPJPZ2315T already.","spans":[{"identifier_type":"PAN","start":22,"end":32}],"tags":["pan"]}
+{"id":"t-059","split":"test","language":"hinglish","text":"uska aadhaar 625947248738 kabhi share mat karna.","spans":[{"identifier_type":"AADHAAR","start":13,"end":25}],"tags":["aadhaar","codeswitch"]}
+{"id":"t-060","split":"test","language":"en","text":"pan card is ess eye tee pee cue three five five zero gee spelled out.","spans":[{"identifier_type":"PAN","start":12,"end":56}],"tags":["pan","numberwords"]}
 {"id":"t-061","split":"test","language":"hi","text":"लैपटॉप बैग मीटिंग रूम में रखा है।","spans":[],"tags":["clean"]}
-{"id":"t-062","split":"test","language":"hi","text":"शाखा का आईएफ़एससी ICIC0XVF2OL पुष्ट है।","spans":[{"identifier_type":"IFSC","start":18,"end":29}],"tags":["ifsc"]}
+{"id":"t-062","split":"test","language":"hi","text":"शाखा का आईएफ़एससी ICIC0ZKRUYK पुष्ट है।","spans":[{"identifier_type":"IFSC","start":18,"end":29}],"tags":["ifsc"]}
 {"id":"t-063","split":"test","language":"hinglish","text":"slides draft 9988776654 raat tak final kar dunga bhai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-064","split":"test","language":"en","text":"Refund went to account 04844950032496 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":23,"end":37}],"tags":["bank"]}
-{"id":"t-065","split":"test","language":"en","text":"Refund went to account 8502739000095 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":23,"end":36}],"tags":["bank"]}
-{"id":"t-066","split":"test","language":"hi","text":"ग्राहक का ईमेल dqlrhns@yahoo.co.in है।","spans":[{"identifier_type":"EMAIL","start":15,"end":34}],"tags":["email"]}
-{"id":"t-067","split":"test","language":"hi","text":"आधार कार्ड 435972203273 साथ लाना।","spans":[{"identifier_type":"AADHAAR","start":11,"end":23}],"tags":["aadhaar"]}
+{"id":"t-064","split":"test","language":"en","text":"Refund went to account 4180578891486546 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":23,"end":39}],"tags":["bank"]}
+{"id":"t-065","split":"test","language":"en","text":"Refund went to account 925517329048 today.","spans":[{"identifier_type":"BANK_ACCOUNT","start":23,"end":35}],"tags":["bank"]}
+{"id":"t-066","split":"test","language":"hi","text":"ग्राहक का ईमेल jusvkxa@gmail.com है।","spans":[{"identifier_type":"EMAIL","start":15,"end":32}],"tags":["email"]}
+{"id":"t-067","split":"test","language":"hi","text":"आधार कार्ड 524966850276 साथ लाना।","spans":[{"identifier_type":"AADHAAR","start":11,"end":23}],"tags":["aadhaar"]}
 {"id":"t-068","split":"test","language":"en","text":"The webinar link will go out an hour before.","spans":[],"tags":["clean"]}
-{"id":"t-069","split":"test","language":"hi","text":"cuevz@yahoo.co.in पर प्रस्ताव भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":0,"end":17}],"tags":["email"]}
-{"id":"t-070","split":"test","language":"en","text":"Aadhaar on form reads 8400 8599 7983 today.","spans":[{"identifier_type":"AADHAAR","start":22,"end":36}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-071","split":"test","language":"hi","text":"कंपनी पैन XPHFA0080M आज अपडेट हुआ।","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
-{"id":"t-072","split":"test","language":"hinglish","text":"support team ko hfbyda@outlook.com par likh do.","spans":[{"identifier_type":"EMAIL","start":16,"end":34}],"tags":["email","codeswitch"]}
-{"id":"t-073","split":"test","language":"hi","text":"आधार 4638 9869 2844 दर्ज कर दिया।","spans":[{"identifier_type":"AADHAAR","start":5,"end":19}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-074","split":"test","language":"en","text":"pan card is cee jay you bee ex seven eight zero six en spelled out.","spans":[{"identifier_type":"PAN","start":12,"end":54}],"tags":["pan","numberwords"]}
-{"id":"t-075","split":"test","language":"hi","text":"यूपीआई cxuofhdi@okhdfc ऐप में दर्ज करो।","spans":[{"identifier_type":"UPI","start":7,"end":22}],"tags":["upi"]}
-{"id":"t-076","split":"test","language":"en","text":"Scan or send to dkxwi@ibl within today.","spans":[{"identifier_type":"UPI","start":16,"end":25}],"tags":["upi"]}
+{"id":"t-069","split":"test","language":"hi","text":"tubaba@yahoo.co.in पर प्रस्ताव भेज दीजिए।","spans":[{"identifier_type":"EMAIL","start":0,"end":18}],"tags":["email"]}
+{"id":"t-070","split":"test","language":"en","text":"Aadhaar on form reads 6185 8369 4925 today.","spans":[{"identifier_type":"AADHAAR","start":22,"end":36}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-071","split":"test","language":"hi","text":"कंपनी पैन GLTPP2203W आज अपडेट हुआ।","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
+{"id":"t-072","split":"test","language":"hinglish","text":"support team ko odcuev@yahoo.co.in par likh do.","spans":[{"identifier_type":"EMAIL","start":16,"end":34}],"tags":["email","codeswitch"]}
+{"id":"t-073","split":"test","language":"hi","text":"आधार 8400 8599 7983 दर्ज कर दिया।","spans":[{"identifier_type":"AADHAAR","start":5,"end":19}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-074","split":"test","language":"en","text":"pan card is ex pee aitch pee eff zero zero zero eight ay spelled out.","spans":[{"identifier_type":"PAN","start":12,"end":56}],"tags":["pan","numberwords"]}
+{"id":"t-075","split":"test","language":"hi","text":"यूपीआई fhfbydat@upi ऐप में दर्ज करो।","spans":[{"identifier_type":"UPI","start":7,"end":19}],"tags":["upi"]}
+{"id":"t-076","split":"test","language":"en","text":"Scan or send to engqtu@upi within today.","spans":[{"identifier_type":"UPI","start":16,"end":26}],"tags":["upi"]}
 {"id":"t-077","split":"test","language":"en","text":"We shipped two cartons by road, tracking 7788990011 today.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-078","split":"test","language":"hinglish","text":"sunday ka movie seat booking 9900112233 banaya kya?","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-079","split":"test","language":"en","text":"Update payee UPI to iurvn@ibl please.","spans":[{"identifier_type":"UPI","start":20,"end":29}],"tags":["upi"]}
-{"id":"t-080","split":"test","language":"hinglish","text":"aadhaar 6431 8024 3322 bhej diya tha bhai.","spans":[{"identifier_type":"AADHAAR","start":8,"end":22}],"tags":["aadhaar","spaced-digits","codeswitch"]}
-{"id":"t-081","split":"test","language":"en","text":"IFSC on the cheque reads KKBK0MYVPY8.","spans":[{"identifier_type":"IFSC","start":25,"end":36}],"tags":["ifsc"]}
-{"id":"t-082","split":"test","language":"hinglish","text":"refund account 7800639436991 par aa gaya.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":28}],"tags":["bank","codeswitch"]}
-{"id":"t-083","split":"test","language":"en","text":"WhatsApp me on +917200119252.","spans":[{"identifier_type":"PHONE","start":15,"end":28}],"tags":["phone"]}
+{"id":"t-078","split":"test","language":"hinglish","text":"Sunday ki movie ke liye seat booking 9900112233 reference se kara li kya?","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-079","split":"test","language":"en","text":"Update payee UPI to tfqjcjub@ibl please.","spans":[{"identifier_type":"UPI","start":20,"end":32}],"tags":["upi"]}
+{"id":"t-080","split":"test","language":"hinglish","text":"aadhaar 9806 6717 2314 bhej diya tha bhai.","spans":[{"identifier_type":"AADHAAR","start":8,"end":22}],"tags":["aadhaar","spaced-digits","codeswitch"]}
+{"id":"t-081","split":"test","language":"en","text":"IFSC on the cheque reads PUNB0OCHVQD.","spans":[{"identifier_type":"IFSC","start":25,"end":36}],"tags":["ifsc"]}
+{"id":"t-082","split":"test","language":"hinglish","text":"refund account 868443180243 par aa gaya.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":27}],"tags":["bank","codeswitch"]}
+{"id":"t-083","split":"test","language":"en","text":"WhatsApp me on +917253659368.","spans":[{"identifier_type":"PHONE","start":15,"end":28}],"tags":["phone"]}
 {"id":"t-084","split":"test","language":"en","text":"Shipment ETA moved to Wednesday morning.","spans":[],"tags":["clean"]}
 {"id":"t-085","split":"test","language":"en","text":"Order 1234000055 was cancelled and refunded.","spans":[],"tags":["clean","lookalike"]}
 {"id":"t-086","split":"test","language":"hi","text":"मीटिंग की मिनट्स शेयर कर देना।","spans":[],"tags":["clean"]}
-{"id":"t-087","split":"test","language":"hinglish","text":"aadhaar 2002 0101 9531 bhej diya tha bhai.","spans":[{"identifier_type":"AADHAAR","start":8,"end":22}],"tags":["aadhaar","spaced-digits","codeswitch"]}
-{"id":"t-088","split":"test","language":"hinglish","text":"upi id vcywmdhgg@paytm par try karo.","spans":[{"identifier_type":"UPI","start":7,"end":22}],"tags":["upi","codeswitch"]}
-{"id":"t-089","split":"test","language":"hinglish","text":"bzyuc@axl par bhejo abhi, confirm karo.","spans":[{"identifier_type":"UPI","start":0,"end":9}],"tags":["upi","codeswitch"]}
+{"id":"t-087","split":"test","language":"hinglish","text":"aadhaar 9780 0639 4367 bhej diya tha bhai.","spans":[{"identifier_type":"AADHAAR","start":8,"end":22}],"tags":["aadhaar","spaced-digits","codeswitch"]}
+{"id":"t-088","split":"test","language":"hinglish","text":"upi id scsfebadd@upi par try karo.","spans":[{"identifier_type":"UPI","start":7,"end":20}],"tags":["upi","codeswitch"]}
+{"id":"t-089","split":"test","language":"hinglish","text":"lewaab@okhdfc par bhejo abhi, confirm karo.","spans":[{"identifier_type":"UPI","start":0,"end":13}],"tags":["upi","codeswitch"]}
 {"id":"t-090","split":"test","language":"hinglish","text":"new intern ka laptop issue ho gaya.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"t-091","split":"test","language":"en","text":"Call back on 8712134556 after the meeting.","spans":[{"identifier_type":"PHONE","start":13,"end":23}],"tags":["phone"]}
-{"id":"t-092","split":"test","language":"hi","text":"ब्रांच कोड PUNB0BWQSDX मिल गया।","spans":[{"identifier_type":"IFSC","start":11,"end":22}],"tags":["ifsc"]}
+{"id":"t-091","split":"test","language":"en","text":"Call back on 6101953816 after the meeting.","spans":[{"identifier_type":"PHONE","start":13,"end":23}],"tags":["phone"]}
+{"id":"t-092","split":"test","language":"hi","text":"ब्रांच कोड SBIN0PNNHCC मिल गया।","spans":[{"identifier_type":"IFSC","start":11,"end":22}],"tags":["ifsc"]}
 {"id":"t-093","split":"test","language":"hinglish","text":"snack vending machine fir kharab hai.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"t-094","split":"test","language":"hi","text":"पिताजी का पैन KYTQP4906A पुराने फ़ॉर्म में है।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
-{"id":"t-095","split":"test","language":"en","text":"new aadhaar 881570893194 received by courier.","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar"]}
+{"id":"t-094","split":"test","language":"hi","text":"पिताजी का पैन ZYUPC4712D पुराने फ़ॉर्म में है।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
+{"id":"t-095","split":"test","language":"en","text":"new aadhaar 545564054407 received by courier.","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar"]}
 {"id":"t-096","split":"test","language":"hi","text":"कैंटीन का मेन्यू बदल गया है।","spans":[],"tags":["clean"]}
-{"id":"t-097","split":"test","language":"en","text":"Primary UPI fnaqgjy@axl verified by bank.","spans":[{"identifier_type":"UPI","start":12,"end":23}],"tags":["upi"]}
-{"id":"t-098","split":"test","language":"hi","text":"कॉल +916057172795 पर करना।","spans":[{"identifier_type":"PHONE","start":4,"end":17}],"tags":["phone"]}
-{"id":"t-099","split":"test","language":"hinglish","text":"PAN hai cue eye ess eff jay three three seven two dee, note it down.","spans":[{"identifier_type":"PAN","start":8,"end":53}],"tags":["pan","numberwords","codeswitch"]}
-{"id":"t-100","split":"test","language":"hinglish","text":"laptop bag locker PUNB0ROOM01 me chhod aya.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-101","split":"test","language":"hi","text":"पिताजी का पैन UYCPZ8155D पुराने फ़ॉर्म में है।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
-{"id":"t-102","split":"test","language":"hi","text":"ग्राहक का ईमेल mxcnualg@yahoo.co.in है।","spans":[{"identifier_type":"EMAIL","start":15,"end":35}],"tags":["email"]}
+{"id":"t-097","split":"test","language":"en","text":"Primary UPI kytqpjt@ibl verified by bank.","spans":[{"identifier_type":"UPI","start":12,"end":23}],"tags":["upi"]}
+{"id":"t-098","split":"test","language":"hi","text":"कॉल +916606815708 पर करना।","spans":[{"identifier_type":"PHONE","start":4,"end":17}],"tags":["phone"]}
+{"id":"t-099","split":"test","language":"hinglish","text":"PAN hai ess gee double-you pee cee nine four two six ay, note it down.","spans":[{"identifier_type":"PAN","start":8,"end":55}],"tags":["pan","numberwords","codeswitch"]}
+{"id":"t-100","split":"test","language":"hinglish","text":"laptop bag locker PUNB1ROOM01 me chhod aya.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-101","split":"test","language":"hi","text":"पिताजी का पैन QGJPY0057D पुराने फ़ॉर्म में है।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
+{"id":"t-102","split":"test","language":"hi","text":"ग्राहक का ईमेल wzfpslqi@outlook.com है।","spans":[{"identifier_type":"EMAIL","start":15,"end":35}],"tags":["email"]}
 {"id":"t-103","split":"test","language":"en","text":"The elevator maintenance will run until noon.","spans":[],"tags":["clean"]}
-{"id":"t-104","split":"test","language":"hinglish","text":"nrqfmuh@ybl par bhejo abhi, confirm karo.","spans":[{"identifier_type":"UPI","start":0,"end":11}],"tags":["upi","codeswitch"]}
-{"id":"t-105","split":"test","language":"hi","text":"आधार ४८९९०५९५८२७४ भेज दिया है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar","devanagari"]}
-{"id":"t-106","split":"test","language":"hinglish","text":"upi id xkfoowyis@okhdfc par try karo.","spans":[{"identifier_type":"UPI","start":7,"end":23}],"tags":["upi","codeswitch"]}
-{"id":"t-107","split":"test","language":"en","text":"All printers on floor three use code PUNB0ABC123 for logs.","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-104","split":"test","language":"hinglish","text":"gwhpfdu@axl par bhejo abhi, confirm karo.","spans":[{"identifier_type":"UPI","start":0,"end":11}],"tags":["upi","codeswitch"]}
+{"id":"t-105","split":"test","language":"hi","text":"आधार ३७८१५५१६६१६२ भेज दिया है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar","devanagari"]}
+{"id":"t-106","split":"test","language":"hinglish","text":"upi id lgjin@upi par try karo.","spans":[{"identifier_type":"UPI","start":7,"end":16}],"tags":["upi","codeswitch"]}
+{"id":"t-107","split":"test","language":"en","text":"All printers on floor three use code PUNB1ABC123 for logs.","spans":[],"tags":["clean","lookalike"]}
 {"id":"t-108","split":"test","language":"hinglish","text":"kal subah ki flight hai, early soyenge.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"t-109","split":"test","language":"en","text":"Please RSVP to @team-growth by end of day today.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-110","split":"test","language":"hi","text":"आईएफ़एससी ICIC0V3P6MR ऐप में डालो।","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
+{"id":"t-110","split":"test","language":"hi","text":"आईएफ़एससी YESB0KYO3I8 ऐप में डालो।","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
 {"id":"t-111","split":"test","language":"en","text":"Please attach the signed contract #9876543210 before Friday.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-112","split":"test","language":"hinglish","text":"number bolun eight nine two two three five nine eight five two note kar.","spans":[{"identifier_type":"PHONE","start":13,"end":62}],"tags":["phone","numberwords","codeswitch"]}
-{"id":"t-113","split":"test","language":"en","text":"The quarterly budget review code ABCDE1234F is on file.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-114","split":"test","language":"en","text":"new aadhaar 553412136220 received by courier.","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar"]}
-{"id":"t-115","split":"test","language":"hi","text":"शाखा का आईएफ़एससी PUNB0T1RMGG पुष्ट है।","spans":[{"identifier_type":"IFSC","start":18,"end":29}],"tags":["ifsc"]}
-{"id":"t-116","split":"test","language":"en","text":"Follow @priyaa_code to approve project kickoff plans.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-117","split":"test","language":"en","text":"Please add IFSC PUNB0NY3CAZ to the form.","spans":[{"identifier_type":"IFSC","start":16,"end":27}],"tags":["ifsc"]}
+{"id":"t-112","split":"test","language":"hinglish","text":"mera number bol raha hoon, six five nine five eight two seven eight five two, zara note kar lena.","spans":[{"identifier_type":"PHONE","start":27,"end":76}],"tags":["phone","numberwords","codeswitch"]}
+{"id":"t-113","split":"test","language":"en","text":"The quarterly budget review code ABCDE12340F is on file.","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-114","split":"test","language":"en","text":"new aadhaar 974932573831 received by courier.","spans":[{"identifier_type":"AADHAAR","start":12,"end":24}],"tags":["aadhaar"]}
+{"id":"t-115","split":"test","language":"hi","text":"शाखा का आईएफ़एससी PUNB0TJJPU7 पुष्ट है।","spans":[{"identifier_type":"IFSC","start":18,"end":29}],"tags":["ifsc"]}
+{"id":"t-116","split":"test","language":"en","text":"Ping @priyaa_code to sign off on the project kickoff plan.","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-117","split":"test","language":"en","text":"Please add IFSC KKBK0KPUMQG to the form.","spans":[{"identifier_type":"IFSC","start":16,"end":27}],"tags":["ifsc"]}
 {"id":"t-118","split":"test","language":"hinglish","text":"parking mein jagah nahi mil rahi aaj.","spans":[],"tags":["clean"]}
 {"id":"t-119","split":"test","language":"hi","text":"सामान ट्रैकिंग 1122334456 शुक्रवार तक पहुंच जाएगा।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-120","split":"test","language":"en","text":"Please bring your laptop to tomorrow workshop.","spans":[],"tags":["clean"]}
+{"id":"t-120","split":"test","language":"en","text":"Please bring your laptop to tomorrow's workshop.","spans":[],"tags":["clean"]}
 {"id":"t-121","split":"test","language":"hi","text":"दोपहर का खाना ऑर्डर 1234567891 पहुंचा।","spans":[],"tags":["clean","lookalike"]}
 {"id":"t-122","split":"test","language":"en","text":"Reminder: timesheets are due by Friday evening.","spans":[],"tags":["clean"]}
 {"id":"t-123","split":"test","language":"hinglish","text":"demo setup order 1020304051 ready kar liya hai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-124","split":"test","language":"en","text":"Add whqujoae@oksbi as the default UPI id.","spans":[{"identifier_type":"UPI","start":4,"end":18}],"tags":["upi"]}
-{"id":"t-125","split":"test","language":"hinglish","text":"cafeteria ka khana code ABCDE1236F pe tha aaj.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-126","split":"test","language":"en","text":"Primary UPI xmaxhnwss@ibl verified by bank.","spans":[{"identifier_type":"UPI","start":12,"end":25}],"tags":["upi"]}
+{"id":"t-124","split":"test","language":"en","text":"Add vdgmee@axl as the default UPI id.","spans":[{"identifier_type":"UPI","start":4,"end":14}],"tags":["upi"]}
+{"id":"t-125","split":"test","language":"hinglish","text":"Cafeteria ka aaj ka coupon code ABCDE12367F pe chala hai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-126","split":"test","language":"en","text":"Primary UPI xjnigdu@paytm verified by bank.","spans":[{"identifier_type":"UPI","start":12,"end":25}],"tags":["upi"]}
 {"id":"t-127","split":"test","language":"hinglish","text":"bus ruk gayi hai, thoda late pahunchunga.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"t-128","split":"test","language":"hinglish","text":"salary account 639321765416362 update kar dena.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":30}],"tags":["bank","codeswitch"]}
-{"id":"t-129","split":"test","language":"en","text":"Branch code PUNB0143B07 updated in portal.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
-{"id":"t-130","split":"test","language":"en","text":"Branch code ICIC0UAY5GC updated in portal.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
-{"id":"t-131","split":"test","language":"en","text":"The number is +918832385197, store it please.","spans":[{"identifier_type":"PHONE","start":14,"end":27}],"tags":["phone"]}
+{"id":"t-128","split":"test","language":"hinglish","text":"salary account 367006638470 update kar dena.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":27}],"tags":["bank","codeswitch"]}
+{"id":"t-129","split":"test","language":"en","text":"Branch code ICIC0QZAP10 updated in portal.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
+{"id":"t-130","split":"test","language":"en","text":"Branch code AXIS0OLH31U updated in portal.","spans":[{"identifier_type":"IFSC","start":12,"end":23}],"tags":["ifsc"]}
+{"id":"t-131","split":"test","language":"en","text":"The number is +918163624677, store it please.","spans":[{"identifier_type":"PHONE","start":14,"end":27}],"tags":["phone"]}
 {"id":"t-132","split":"test","language":"en","text":"Our catering vendor confirmed invoice 1020304050607 Thursday.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-133","split":"test","language":"en","text":"Update payee UPI to gwpqauzlq@oksbi please.","spans":[{"identifier_type":"UPI","start":20,"end":35}],"tags":["upi"]}
+{"id":"t-133","split":"test","language":"en","text":"Update payee UPI to tnqvv@axl please.","spans":[{"identifier_type":"UPI","start":20,"end":29}],"tags":["upi"]}
 {"id":"t-134","split":"test","language":"hi","text":"क्लाइंट की कॉल ticket 5566778899 पर है।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-135","split":"test","language":"hi","text":"आधार कार्ड 873268195043 साथ लाना।","spans":[{"identifier_type":"AADHAAR","start":11,"end":23}],"tags":["aadhaar"]}
-{"id":"t-136","split":"test","language":"en","text":"new PAN IMMBA1665S issued last month.","spans":[{"identifier_type":"PAN","start":8,"end":18}],"tags":["pan"]}
-{"id":"t-137","split":"test","language":"hi","text":"नया यूपीआई dhjxmqh@axl बना लिया है।","spans":[{"identifier_type":"UPI","start":11,"end":22}],"tags":["upi"]}
-{"id":"t-138","split":"test","language":"hinglish","text":"pan em oh gee eff ee one three seven eight ex bol ke diya tha.","spans":[{"identifier_type":"PAN","start":4,"end":45}],"tags":["pan","numberwords","codeswitch"]}
+{"id":"t-135","split":"test","language":"hi","text":"आधार कार्ड 450671048322 साथ लाना।","spans":[{"identifier_type":"AADHAAR","start":11,"end":23}],"tags":["aadhaar"]}
+{"id":"t-136","split":"test","language":"en","text":"new PAN WZGPQ5197R issued last month.","spans":[{"identifier_type":"PAN","start":8,"end":18}],"tags":["pan"]}
+{"id":"t-137","split":"test","language":"hi","text":"नया यूपीआई wpqauz@axl बना लिया है।","spans":[{"identifier_type":"UPI","start":11,"end":21}],"tags":["upi"]}
+{"id":"t-138","split":"test","language":"hinglish","text":"pan ell cue kay pee en seven three two six cue bol ke diya tha.","spans":[{"identifier_type":"PAN","start":4,"end":46}],"tags":["pan","numberwords","codeswitch"]}
 {"id":"t-139","split":"test","language":"hi","text":"कॉन्फ़्रेंस रूम बुकिंग 1234098765 कर लो।","spans":[],"tags":["clean","lookalike"]}
 {"id":"t-140","split":"test","language":"en","text":"The office will remain closed this Saturday.","spans":[],"tags":["clean"]}
-{"id":"t-141","split":"test","language":"en","text":"Add elvuzn@proton.me to the distribution list.","spans":[{"identifier_type":"EMAIL","start":4,"end":20}],"tags":["email"]}
+{"id":"t-141","split":"test","language":"en","text":"Add xtlub@yahoo.co.in to the distribution list.","spans":[{"identifier_type":"EMAIL","start":4,"end":21}],"tags":["email"]}
 {"id":"t-142","split":"test","language":"hinglish","text":"cricket ka match evening me dekhte hain.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"t-143","split":"test","language":"hi","text":"नई ऑफ़िस चेयर आर्डर कर दी।","spans":[],"tags":["clean"]}
-{"id":"t-144","split":"test","language":"hinglish","text":"number bolun eight eight two seven five three four six four six note kar.","spans":[{"identifier_type":"PHONE","start":13,"end":63}],"tags":["phone","numberwords","codeswitch"]}
+{"id":"t-144","split":"test","language":"hinglish","text":"mera number bol raha hoon, eight six six zero zero one six six five nine, zara note kar lena.","spans":[{"identifier_type":"PHONE","start":27,"end":72}],"tags":["phone","numberwords","codeswitch"]}
 {"id":"t-145","split":"test","language":"en","text":"Backup job id 1234567890123 finished without errors.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-146","split":"test","language":"en","text":"New account 270453457769152 ready for payroll.","spans":[{"identifier_type":"BANK_ACCOUNT","start":12,"end":27}],"tags":["bank"]}
-{"id":"t-147","split":"test","language":"en","text":"Please update beneficiary 601952859003 online.","spans":[{"identifier_type":"BANK_ACCOUNT","start":26,"end":38}],"tags":["bank"]}
-{"id":"t-148","split":"test","language":"en","text":"Please update beneficiary 4491923275 online.","spans":[{"identifier_type":"BANK_ACCOUNT","start":26,"end":36}],"tags":["bank"]}
-{"id":"t-149","split":"test","language":"hi","text":"मेरा वीज़ा कोड HDFC0VISA12 रिन्यू हो गया।","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-146","split":"test","language":"en","text":"New account 134683673221 ready for payroll.","spans":[{"identifier_type":"BANK_ACCOUNT","start":12,"end":24}],"tags":["bank"]}
+{"id":"t-147","split":"test","language":"en","text":"Please update beneficiary 3783256748275346 online.","spans":[{"identifier_type":"BANK_ACCOUNT","start":26,"end":42}],"tags":["bank"]}
+{"id":"t-148","split":"test","language":"en","text":"Please update beneficiary 462704534577691 online.","spans":[{"identifier_type":"BANK_ACCOUNT","start":26,"end":41}],"tags":["bank"]}
+{"id":"t-149","split":"test","language":"hi","text":"मेरा ट्रैवल कोड HDFC1VISA12 रिन्यू हो गया है।","spans":[],"tags":["clean","lookalike"]}
 {"id":"t-150","split":"test","language":"en","text":"Weekly sync is moved to three on Friday.","spans":[],"tags":["clean"]}
 {"id":"t-151","split":"test","language":"hi","text":"रिपोर्ट की कॉपी मेल कर दी है।","spans":[],"tags":["clean"]}
-{"id":"t-152","split":"test","language":"hinglish","text":"offsite booking HDFC0OFFST1 confirm nahi hui hai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
-{"id":"t-153","split":"test","language":"en","text":"File copy carries PAN ZEGMZ8299Z already.","spans":[{"identifier_type":"PAN","start":22,"end":32}],"tags":["pan"]}
-{"id":"t-154","split":"test","language":"en","text":"Please file PAN CVRZU4373Q with the return.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan"]}
-{"id":"t-155","split":"test","language":"hinglish","text":"pan cee ex oh vee dee eight one four six aitch bol ke diya tha.","spans":[{"identifier_type":"PAN","start":4,"end":46}],"tags":["pan","numberwords","codeswitch"]}
-{"id":"t-156","split":"test","language":"hi","text":"खाता 2778077273728902 बंद करवा दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":5,"end":21}],"tags":["bank"]}
-{"id":"t-157","split":"test","language":"hinglish","text":"salary account 5797475661250090 update kar dena.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":31}],"tags":["bank","codeswitch"]}
-{"id":"t-158","split":"test","language":"en","text":"WhatsApp me on +918187720362.","spans":[{"identifier_type":"PHONE","start":15,"end":28}],"tags":["phone"]}
+{"id":"t-152","split":"test","language":"hinglish","text":"offsite booking HDFC1OFFST1 confirm nahi hui hai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
+{"id":"t-153","split":"test","language":"en","text":"File copy carries PAN VLEPJ6019K already.","spans":[{"identifier_type":"PAN","start":22,"end":32}],"tags":["pan"]}
+{"id":"t-154","split":"test","language":"en","text":"Please file PAN ZEQPL9003C with the return.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan"]}
+{"id":"t-155","split":"test","language":"hinglish","text":"pan you jay eye pee tee one nine two three eff bol ke diya tha.","spans":[{"identifier_type":"PAN","start":4,"end":46}],"tags":["pan","numberwords","codeswitch"]}
+{"id":"t-156","split":"test","language":"hi","text":"खाता 7523682991843738 बंद करवा दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":5,"end":21}],"tags":["bank"]}
+{"id":"t-157","split":"test","language":"hinglish","text":"salary account 7181463277 update kar dena.","spans":[{"identifier_type":"BANK_ACCOUNT","start":15,"end":25}],"tags":["bank","codeswitch"]}
+{"id":"t-158","split":"test","language":"en","text":"WhatsApp me on +916772737289.","spans":[{"identifier_type":"PHONE","start":15,"end":28}],"tags":["phone"]}
 {"id":"t-159","split":"test","language":"hi","text":"वेंडर ने ऑर्डर 1020304050 डिलीवरी कन्फ़र्म कर दी।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-160","split":"test","language":"en","text":"Aadhaar card number 7155 7883 4652 confirmed.","spans":[{"identifier_type":"AADHAAR","start":20,"end":34}],"tags":["aadhaar","spaced-digits"]}
-{"id":"t-161","split":"test","language":"hi","text":"यूपीआई irbjjlpm@oksbi ऐप में दर्ज करो।","spans":[{"identifier_type":"UPI","start":7,"end":21}],"tags":["upi"]}
-{"id":"t-162","split":"test","language":"hi","text":"कंपनी पैन QIQLG7153K आज अपडेट हुआ।","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
-{"id":"t-163","split":"test","language":"en","text":"Add esuczbm@proton.me to the distribution list.","spans":[{"identifier_type":"EMAIL","start":4,"end":21}],"tags":["email"]}
+{"id":"t-160","split":"test","language":"en","text":"Aadhaar card number 2257 9747 5660 confirmed.","spans":[{"identifier_type":"AADHAAR","start":20,"end":34}],"tags":["aadhaar","spaced-digits"]}
+{"id":"t-161","split":"test","language":"hi","text":"यूपीआई fuluu@paytm ऐप में दर्ज करो।","spans":[{"identifier_type":"UPI","start":7,"end":18}],"tags":["upi"]}
+{"id":"t-162","split":"test","language":"hi","text":"कंपनी पैन ATBPV5187P आज अपडेट हुआ।","spans":[{"identifier_type":"PAN","start":10,"end":20}],"tags":["pan"]}
+{"id":"t-163","split":"test","language":"en","text":"Add bgwnue@yahoo.co.in to the distribution list.","spans":[{"identifier_type":"EMAIL","start":4,"end":22}],"tags":["email"]}
 {"id":"t-164","split":"test","language":"hi","text":"डेटा बैकअप आईडी 2233445566 हर रात चलता है।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-165","split":"test","language":"en","text":"The audit team uses code HDFC0TEST12 on sheets.","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-166","split":"test","language":"hinglish","text":"emergency ho to 6641003790 pe call karna.","spans":[{"identifier_type":"PHONE","start":16,"end":26}],"tags":["phone","codeswitch"]}
-{"id":"t-167","split":"test","language":"hi","text":"नया पैन कार्ड ZQRTM9291G मिल गया।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
-{"id":"t-168","split":"test","language":"hi","text":"नया पैन कार्ड BVUOU2120N मिल गया।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
+{"id":"t-165","split":"test","language":"en","text":"The audit team uses code HDFC1TEST12 on sheets.","spans":[],"tags":["clean","lookalike"]}
+{"id":"t-166","split":"test","language":"hinglish","text":"emergency ho to 6557883465 pe call karna.","spans":[{"identifier_type":"PHONE","start":16,"end":26}],"tags":["phone","codeswitch"]}
+{"id":"t-167","split":"test","language":"hi","text":"नया पैन कार्ड NIRPB4457M मिल गया।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
+{"id":"t-168","split":"test","language":"hi","text":"नया पैन कार्ड KQIPQ5371K मिल गया।","spans":[{"identifier_type":"PAN","start":14,"end":24}],"tags":["pan"]}
 {"id":"t-169","split":"test","language":"hinglish","text":"office party ticket 1122334457 next friday ko hai.","spans":[],"tags":["clean","lookalike","codeswitch"]}
 {"id":"t-170","split":"test","language":"hi","text":"इनवॉइस 9876543210123 का प्रिंट निकाल लिया।","spans":[],"tags":["clean","lookalike"]}
-{"id":"t-171","split":"test","language":"en","text":"Please upload Aadhaar 305248442601 to the portal.","spans":[{"identifier_type":"AADHAAR","start":22,"end":34}],"tags":["aadhaar"]}
+{"id":"t-171","split":"test","language":"en","text":"Please upload Aadhaar 554291068681 to the portal.","spans":[{"identifier_type":"AADHAAR","start":22,"end":34}],"tags":["aadhaar"]}
 {"id":"t-172","split":"test","language":"hinglish","text":"shift ke baad gym jaa raha hoon.","spans":[],"tags":["clean","codeswitch"]}
-{"id":"t-173","split":"test","language":"hi","text":"संपर्क ईमेल ansusbp@gmail.com है।","spans":[{"identifier_type":"EMAIL","start":12,"end":29}],"tags":["email"]}
-{"id":"t-174","split":"test","language":"hinglish","text":"emergency ho to 6696710699 pe call karna.","spans":[{"identifier_type":"PHONE","start":16,"end":26}],"tags":["phone","codeswitch"]}
+{"id":"t-173","split":"test","language":"hi","text":"संपर्क ईमेल bmjdabgpt@gmail.com है।","spans":[{"identifier_type":"EMAIL","start":12,"end":31}],"tags":["email"]}
+{"id":"t-174","split":"test","language":"hinglish","text":"emergency ho to 9929130721 pe call karna.","spans":[{"identifier_type":"PHONE","start":16,"end":26}],"tags":["phone","codeswitch"]}
 {"id":"t-175","split":"test","language":"hi","text":"सभी लोग समय पर पहुंच जाएं।","spans":[],"tags":["clean"]}
-{"id":"t-176","split":"test","language":"hi","text":"सैलरी खाता 276811732060011 दर्ज कर दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":11,"end":26}],"tags":["bank"]}
+{"id":"t-176","split":"test","language":"hi","text":"सैलरी खाता 206105248442605 दर्ज कर दिया।","spans":[{"identifier_type":"BANK_ACCOUNT","start":11,"end":26}],"tags":["bank"]}
 {"id":"t-177","split":"test","language":"hi","text":"ड्राइवर ने पार्किंग में गाड़ी लगाई।","spans":[],"tags":["clean"]}
-{"id":"t-178","split":"test","language":"en","text":"Please file PAN GDEPA4937X with the return.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan"]}
-{"id":"t-179","split":"test","language":"hi","text":"नया फ़ोन 7052148774 लिख लो।","spans":[{"identifier_type":"PHONE","start":9,"end":19}],"tags":["phone"]}
+{"id":"t-178","split":"test","language":"en","text":"Please file PAN ANSPU9079Q with the return.","spans":[{"identifier_type":"PAN","start":16,"end":26}],"tags":["pan"]}
+{"id":"t-179","split":"test","language":"hi","text":"नया फ़ोन 6169671069 लिख लो।","spans":[{"identifier_type":"PHONE","start":9,"end":19}],"tags":["phone"]}
 {"id":"t-180","split":"test","language":"en","text":"New hires start their orientation next Monday.","spans":[],"tags":["clean"]}
-{"id":"t-181","split":"test","language":"hinglish","text":"uska aadhaar 200009164495 kabhi share mat karna.","spans":[{"identifier_type":"AADHAAR","start":13,"end":25}],"tags":["aadhaar","codeswitch"]}
-{"id":"t-182","split":"test","language":"en","text":"Transfer requires IFSC ICIC05DUX24 as well.","spans":[{"identifier_type":"IFSC","start":23,"end":34}],"tags":["ifsc"]}
-{"id":"t-183","split":"test","language":"hi","text":"पैन VFEZD5267M आईटीआर में भर दिया।","spans":[{"identifier_type":"PAN","start":4,"end":14}],"tags":["pan"]}
-{"id":"t-184","split":"test","language":"en","text":"Reply from izyskjib@yahoo.co.in is pending still.","spans":[{"identifier_type":"EMAIL","start":11,"end":31}],"tags":["email"]}
-{"id":"t-185","split":"test","language":"en","text":"Please upload Aadhaar 229496366695 to the portal.","spans":[{"identifier_type":"AADHAAR","start":22,"end":34}],"tags":["aadhaar"]}
-{"id":"t-186","split":"test","language":"en","text":"Call back on 7740544629 after the meeting.","spans":[{"identifier_type":"PHONE","start":13,"end":23}],"tags":["phone"]}
-{"id":"t-187","split":"test","language":"hi","text":"आईएफ़एससी HDFC0SJJR95 ऐप में डालो।","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
-{"id":"t-188","split":"test","language":"en","text":"New account 818876334906 ready for payroll.","spans":[{"identifier_type":"BANK_ACCOUNT","start":12,"end":24}],"tags":["bank"]}
-{"id":"t-189","split":"test","language":"en","text":"Please add IFSC IDFB0NQAY38 to the form.","spans":[{"identifier_type":"IFSC","start":16,"end":27}],"tags":["ifsc"]}
-{"id":"t-190","split":"test","language":"hi","text":"आधार ३८५१३६९८४८५३ भेज दिया है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar","devanagari"]}
-{"id":"t-191","split":"test","language":"hinglish","text":"ifsc IDFB06MMNMF share kar diya bhai.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
-{"id":"t-192","split":"test","language":"en","text":"cc zwjlss@yahoo.co.in on the next update.","spans":[{"identifier_type":"EMAIL","start":3,"end":21}],"tags":["email"]}
-{"id":"t-193","split":"test","language":"en","text":"Please review the deck before tomorrow demo.","spans":[],"tags":["clean"]}
+{"id":"t-181","split":"test","language":"hinglish","text":"uska aadhaar 476811732062 kabhi share mat karna.","spans":[{"identifier_type":"AADHAAR","start":13,"end":25}],"tags":["aadhaar","codeswitch"]}
+{"id":"t-182","split":"test","language":"en","text":"Transfer requires IFSC HDFC0AHFNHI as well.","spans":[{"identifier_type":"IFSC","start":23,"end":34}],"tags":["ifsc"]}
+{"id":"t-183","split":"test","language":"hi","text":"पैन PAIPX9372B आईटीआर में भर दिया।","spans":[{"identifier_type":"PAN","start":4,"end":14}],"tags":["pan"]}
+{"id":"t-184","split":"test","language":"en","text":"Reply from yxwwexy@gmail.com is pending still.","spans":[{"identifier_type":"EMAIL","start":11,"end":28}],"tags":["email"]}
+{"id":"t-185","split":"test","language":"en","text":"Please upload Aadhaar 687740000095 to the portal.","spans":[{"identifier_type":"AADHAAR","start":22,"end":34}],"tags":["aadhaar"]}
+{"id":"t-186","split":"test","language":"en","text":"Call back on 6644927905 after the meeting.","spans":[{"identifier_type":"PHONE","start":13,"end":23}],"tags":["phone"]}
+{"id":"t-187","split":"test","language":"hi","text":"आईएफ़एससी KKBK024KJHX ऐप में डालो।","spans":[{"identifier_type":"IFSC","start":10,"end":21}],"tags":["ifsc"]}
+{"id":"t-188","split":"test","language":"en","text":"New account 267674954409959 ready for payroll.","spans":[{"identifier_type":"BANK_ACCOUNT","start":12,"end":27}],"tags":["bank"]}
+{"id":"t-189","split":"test","language":"en","text":"Please add IFSC HDFC0JT1PYY to the form.","spans":[{"identifier_type":"IFSC","start":16,"end":27}],"tags":["ifsc"]}
+{"id":"t-190","split":"test","language":"hi","text":"आधार ८९३७४०५४४६२२ भेज दिया है।","spans":[{"identifier_type":"AADHAAR","start":5,"end":17}],"tags":["aadhaar","devanagari"]}
+{"id":"t-191","split":"test","language":"hinglish","text":"ifsc HDFC0SJJR95 share kar diya bhai.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
+{"id":"t-192","split":"test","language":"en","text":"cc rcrrpzm@outlook.com on the next update.","spans":[{"identifier_type":"EMAIL","start":3,"end":22}],"tags":["email"]}
+{"id":"t-193","split":"test","language":"en","text":"Please review the deck before tomorrow's demo.","spans":[],"tags":["clean"]}
 {"id":"t-194","split":"test","language":"en","text":"Two spare monitors are available in the storeroom.","spans":[],"tags":["clean"]}
-{"id":"t-195","split":"test","language":"en","text":"Transfer requires IFSC UTIB07JPC5X as well.","spans":[{"identifier_type":"IFSC","start":23,"end":34}],"tags":["ifsc"]}
-{"id":"t-196","split":"test","language":"hinglish","text":"ifsc SBIN0X3FJUB share kar diya bhai.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
-{"id":"t-197","split":"test","language":"hi","text":"संपर्क नंबर 84890 10397 है।","spans":[{"identifier_type":"PHONE","start":12,"end":23}],"tags":["phone","spaced-digits"]}
+{"id":"t-195","split":"test","language":"en","text":"Transfer requires IFSC AXIS0TDZ3NQ as well.","spans":[{"identifier_type":"IFSC","start":23,"end":34}],"tags":["ifsc"]}
+{"id":"t-196","split":"test","language":"hinglish","text":"ifsc HDFC0Y38F8W share kar diya bhai.","spans":[{"identifier_type":"IFSC","start":5,"end":16}],"tags":["ifsc","codeswitch"]}
+{"id":"t-197","split":"test","language":"hi","text":"संपर्क नंबर 63698 48578 है।","spans":[{"identifier_type":"PHONE","start":12,"end":23}],"tags":["phone","spaced-digits"]}
 {"id":"t-198","split":"test","language":"hinglish","text":"washroom ka tap fir leak ho raha hai.","spans":[],"tags":["clean","codeswitch"]}
 {"id":"t-199","split":"test","language":"en","text":"Door badges were reissued last week.","spans":[],"tags":["clean"]}
 {"id":"t-200","split":"test","language":"en","text":"The vendor invoice 9988112233 was approved and queued.","spans":[],"tags":["clean","lookalike"]}

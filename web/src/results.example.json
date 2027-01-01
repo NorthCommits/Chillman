@@ -1,0 +1,67 @@
+{
+  "generated_at": "2027-01-01T12:00:00Z",
+  "split": "test",
+  "sample_count": 120,
+  "dataset_sha256": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+  "detectors": [
+    {
+      "name": "chilman_rules",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        { "identifier_type": "PAN", "gold": 20, "caught": 19, "supported": true, "recall": 0.95 },
+        { "identifier_type": "AADHAAR", "gold": 15, "caught": 12, "supported": true, "recall": 0.8 },
+        { "identifier_type": "UPI", "gold": 10, "caught": 9, "supported": true, "recall": 0.9 }
+      ],
+      "by_language": [
+        { "language": "en", "gold": 30, "caught": 28, "recall": 0.9333 },
+        { "language": "hi", "gold": 15, "caught": 12, "recall": 0.8 }
+      ],
+      "recall": 0.91,
+      "recall_any_type": 0.93,
+      "precision": 0.97,
+      "false_alarms": 3,
+      "clean_messages_flagged": 2,
+      "latency_ms_p50": 1.23,
+      "latency_ms_p95": 4.56,
+      "cost_per_1000_usd": 0.0
+    },
+    {
+      "name": "presidio",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        { "identifier_type": "PAN", "gold": 20, "caught": 14, "supported": true, "recall": 0.7 },
+        { "identifier_type": "UPI", "gold": 10, "caught": 0, "supported": false, "recall": null },
+        { "identifier_type": "IFSC", "gold": 5, "caught": 0, "supported": false, "recall": null }
+      ],
+      "by_language": [
+        { "language": "en", "gold": 30, "caught": 20, "recall": 0.6667 },
+        { "language": "hinglish", "gold": 8, "caught": 3, "recall": 0.375 }
+      ],
+      "recall": 0.55,
+      "recall_any_type": null,
+      "precision": null,
+      "false_alarms": 7,
+      "clean_messages_flagged": 5,
+      "latency_ms_p50": 12.34,
+      "latency_ms_p95": null,
+      "cost_per_1000_usd": null
+    },
+    {
+      "name": "comprehend",
+      "status": "not_run",
+      "reason": "AccessDeniedException",
+      "by_type": [],
+      "by_language": [],
+      "recall": null,
+      "recall_any_type": null,
+      "precision": null,
+      "false_alarms": 0,
+      "clean_messages_flagged": 0,
+      "latency_ms_p50": null,
+      "latency_ms_p95": null,
+      "cost_per_1000_usd": null
+    }
+  ]
+}
