@@ -1,7 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`design tokens > matches the recorded snapshot 1`] = `
-"@font-face {
+"/* ignore-value overused-font Fraunces — chosen after a full Fontpool pass (docs/frontend-design.md section 2.2); approved in PR #26. */
+@font-face {
   font-family: 'Fraunces';
   font-style: normal;
   font-weight: 100 900;

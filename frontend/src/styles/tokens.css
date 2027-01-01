@@ -1,3 +1,4 @@
+/* ignore-value overused-font Fraunces — chosen after a full Fontpool pass (docs/frontend-design.md section 2.2); approved in PR #26. */
 @font-face {
   font-family: 'Fraunces';
   font-style: normal;
