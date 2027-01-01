@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recall by identifier type · Heatmap</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+    }
+    body { font-family: 'Geist', system-ui, sans-serif; background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: 'Geist Mono', monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 760px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Heatmap · Diagram Design</p>
+    <h1>Recall by identifier type, by detector</h1>
+
+    <svg viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ht-title ht-desc">
+      <title id="ht-title">Recall by identifier type, by detector</title>
+      <desc id="ht-desc">Heatmap of per-type recall for four detectors across seven Indian identifier types. Unsupported cells are marked unsupported and shown in a neutral hatched fill.</desc>
+
+      <defs>
+        <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#e6e6e6"/>
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#bfbfbf" stroke-width="1"/>
+        </pattern>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Column headers (types). First col at x=200, width=110, 7 cols. -->
+      <text x="255" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">AADHAAR</text>
+      <text x="365" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">PAN</text>
+      <text x="475" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">PHONE</text>
+      <text x="585" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">UPI</text>
+      <text x="695" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">BANK</text>
+      <text x="805" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">IFSC</text>
+      <text x="915" y="55"  text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">EMAIL</text>
+      <text x="255" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 20</text>
+      <text x="365" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 20</text>
+      <text x="475" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 18</text>
+      <text x="585" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 18</text>
+      <text x="695" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 18</text>
+      <text x="805" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 18</text>
+      <text x="915" y="70"  text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">gold 18</text>
+
+      <!-- Row 1: chilman_rules. y=88..148. -->
+      <text x="190" y="122" text-anchor="end" fill="#2d3142" font-size="12" font-weight="500">chilman_rules</text>
+      <rect x="200" y="88" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="310" y="88" width="110" height="60" fill="#bf4520" opacity="0.70"/>
+      <rect x="420" y="88" width="110" height="60" fill="#bf4520" opacity="0.889"/>
+      <rect x="530" y="88" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="640" y="88" width="110" height="60" fill="#bf4520" opacity="0.778"/>
+      <rect x="750" y="88" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="860" y="88" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <text x="255" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="365" y="124" text-anchor="middle" fill="#2d3142" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">70%</text>
+      <text x="475" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">89%</text>
+      <text x="585" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="695" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">78%</text>
+      <text x="805" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="915" y="124" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+
+      <!-- Row 2: presidio. y=150..210. -->
+      <text x="190" y="184" text-anchor="end" fill="#2d3142" font-size="12" font-weight="500">presidio</text>
+      <rect x="200" y="150" width="110" height="60" fill="#bf4520" opacity="0.90"/>
+      <rect x="310" y="150" width="110" height="60" fill="#bf4520" opacity="0.70"/>
+      <rect x="420" y="150" width="110" height="60" fill="#bf4520" opacity="0.889"/>
+      <rect x="530" y="150" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="640" y="150" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="750" y="150" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="860" y="150" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <text x="255" y="186" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">90%</text>
+      <text x="365" y="186" text-anchor="middle" fill="#2d3142" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">70%</text>
+      <text x="475" y="186" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">89%</text>
+      <text x="585" y="186" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="695" y="186" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="805" y="186" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="915" y="186" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+
+      <!-- Row 3: guardrails (builtin). y=212..272. -->
+      <text x="190" y="246" text-anchor="end" fill="#2d3142" font-size="12" font-weight="500">guardrails</text>
+      <rect x="200" y="212" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="310" y="212" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="420" y="212" width="110" height="60" fill="#bf4520" opacity="0.889"/>
+      <rect x="530" y="212" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="640" y="212" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="750" y="212" width="110" height="60" fill="url(#hatch)"/>
+      <rect x="860" y="212" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <text x="255" y="248" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="365" y="248" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="475" y="248" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">89%</text>
+      <text x="585" y="248" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="695" y="248" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="805" y="248" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">unsupported</text>
+      <text x="915" y="248" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+
+      <!-- Row 4: guardrails_custom. y=274..334. -->
+      <text x="190" y="308" text-anchor="end" fill="#2d3142" font-size="12" font-weight="500">guardrails_custom</text>
+      <rect x="200" y="274" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="310" y="274" width="110" height="60" fill="#bf4520" opacity="0.70"/>
+      <rect x="420" y="274" width="110" height="60" fill="#bf4520" opacity="0.889"/>
+      <rect x="530" y="274" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="640" y="274" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="750" y="274" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <rect x="860" y="274" width="110" height="60" fill="#bf4520" opacity="1.00"/>
+      <text x="255" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="365" y="310" text-anchor="middle" fill="#2d3142" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">70%</text>
+      <text x="475" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">89%</text>
+      <text x="585" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="695" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="805" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+      <text x="915" y="310" text-anchor="middle" fill="#ffffff" font-size="14" font-family="'Geist Mono', monospace" font-weight="500">100%</text>
+
+      <!-- Legend ramp -->
+      <text x="200" y="370" fill="#2d3142" font-size="11" font-family="'Geist Mono', monospace">0%</text>
+      <rect x="225" y="360" width="30" height="12" fill="#bf4520" opacity="0.20"/>
+      <rect x="255" y="360" width="30" height="12" fill="#bf4520" opacity="0.40"/>
+      <rect x="285" y="360" width="30" height="12" fill="#bf4520" opacity="0.60"/>
+      <rect x="315" y="360" width="30" height="12" fill="#bf4520" opacity="0.80"/>
+      <rect x="345" y="360" width="30" height="12" fill="#bf4520" opacity="1.00"/>
+      <text x="382" y="370" fill="#2d3142" font-size="11" font-family="'Geist Mono', monospace">100%</text>
+      <rect x="480" y="360" width="30" height="12" fill="url(#hatch)"/>
+      <text x="518" y="370" fill="#2d3142" font-size="11" font-family="'Geist Mono', monospace">unsupported</text>
+      <text x="200" y="400" fill="#4f5d75" font-size="11" font-style="italic">Comprehend not run: AccessDeniedException from an account-level service control policy.</text>
+    </svg>
+  </div>
+</body>
+</html>

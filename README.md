@@ -22,7 +22,7 @@ Snapshot on 2026-12-31.
 | Core proxy: detect, tokenise, consent, vault, archive, events, restore | Built and tested |
 | Chat and admin routes | Built, tested and deployed to `ap-south-1` |
 | Playground route (`POST /v1/playground/run`) | Built and tested, not deployed |
-| Benchmark harness (plan 2): dataset, scorer, five detector setups | Built; no full run yet |
+| Benchmark harness (plan 2): dataset, scorer, five detector setups | Built; test split frozen and scored once, see [docs/benchmark.md](docs/benchmark.md) |
 | Web playground (Vite + React) | Built, not deployed |
 | CDK stacks | Core proxy stack deployed to `ap-south-1`; the web (S3 + CloudFront) stack is not deployed |
 | LLM provider | OpenAI-compatible by default (Groq's `openai/gpt-oss-20b`); Bedrock is wired |
@@ -277,7 +277,7 @@ cd web && VITE_API_URL=<api-endpoint-from-step-3> npm run build && cd ..
 cd infra && uv run cdk deploy --all
 ```
 
-Later deploys can skip steps 3 and 4 as long as `web/dist` stays on disk with a bundle that still points at the right API URL. Running `cdk deploy --all` with `web/dist` missing redeploys `ChilmanStack` without CORS and removes `ChilmanWebStack`.
+Later deploys can skip steps 3 and 4 as long as `web/dist` stays on disk with a bundle that still points at the right API URL. Running `cdk deploy --all` with `web/dist` missing redeploys `ChilmanStack` without the CloudFront CORS rule; `ChilmanWebStack` is left in place (CDK does not destroy it from an `--all` that simply no longer synthesises it). Remove `ChilmanWebStack` explicitly with `cdk destroy ChilmanWebStack` when that is the intent.
 
 `ChilmanStack` provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. `ChilmanWebStack` provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs; use the `aws cloudformation list-stack-resources` command from the local-setup section to look them up.
 
@@ -320,6 +320,7 @@ docs/
 - [docs/PRD.md](docs/PRD.md) product requirements, landscape, milestones
 - [docs/technical-design.md](docs/technical-design.md) backend design, data model, IAM, packaging
 - [docs/engineering-standards.md](docs/engineering-standards.md) environment keys, naming, privacy rules, git workflow
+- [docs/benchmark.md](docs/benchmark.md) frozen test-split results, miss and false-alarm list
 - [docs/chilman-plan-2.md](docs/chilman-plan-2.md) plan-2 build plan: benchmark, playground, web hosting
 - [docs/chilman-plan-2-design.md](docs/chilman-plan-2-design.md) plan-2 spec
 - [docs/2026-12-29-chilman-core-proxy.md](docs/2026-12-29-chilman-core-proxy.md) task-by-task core-proxy plan

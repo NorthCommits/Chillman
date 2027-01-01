@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recall and precision by detector · Bar chart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+    }
+    body { font-family: 'Geist', system-ui, sans-serif; background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: 'Geist Mono', monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 760px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Bar · Diagram Design</p>
+    <h1>Recall and precision on the frozen test split</h1>
+
+    <svg viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rp-title rp-desc">
+      <title id="rp-title">Recall and precision on the frozen test split</title>
+      <desc id="rp-desc">Grouped bar chart per detector showing overall recall, recall over supported types, and precision. Comprehend did not run.</desc>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Plot area: x 120..960 (width 840), y 60..420 (height 360). 0% at y=420, 100% at y=60. -->
+      <!-- Horizontal gridlines at 0, 20, 40, 60, 80, 100% -->
+      <line x1="120" y1="420" x2="960" y2="420" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+      <line x1="120" y1="348" x2="960" y2="348" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="120" y1="276" x2="960" y2="276" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="120" y1="204" x2="960" y2="204" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="120" y1="132" x2="960" y2="132" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="120" y1="60"  x2="960" y2="60"  stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+
+      <!-- Y-axis -->
+      <line x1="120" y1="60" x2="120" y2="420" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+      <text x="112" y="423" text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">0%</text>
+      <text x="112" y="351" text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">20%</text>
+      <text x="112" y="279" text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">40%</text>
+      <text x="112" y="207" text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">60%</text>
+      <text x="112" y="135" text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">80%</text>
+      <text x="112" y="63"  text-anchor="end" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">100%</text>
+
+      <!-- Four detectors across x. Group width 168, bar width 40, gap 12. Groups at 204, 372, 540, 708 centers. -->
+      <!-- Each group has 3 bars: recall, recall(supported), precision. -->
+      <!-- Heights are computed from the exact values in results.json:
+           height = value * 360; y_top = 420 - height. -->
+
+      <!-- chilman_rules: 0.9076923, 0.9076923, 0.9375. -->
+      <rect x="152" y="93.2308"  width="40" height="326.7692" fill="#bf4520"/>
+      <rect x="204" y="93.2308"  width="40" height="326.7692" fill="#2d3142"/>
+      <rect x="256" y="82.5000"  width="40" height="337.5000" fill="#4f5d75"/>
+      <text x="172" y="89" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">90.8</text>
+      <text x="224" y="89" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">90.8</text>
+      <text x="276" y="78" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">93.8</text>
+      <text x="224" y="445" text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">chilman_rules</text>
+
+      <!-- presidio: 0.5076923, 0.8684211, 0.7196262. -->
+      <rect x="320" y="237.2308" width="40" height="182.7692" fill="#bf4520"/>
+      <rect x="372" y="107.3684" width="40" height="312.6316" fill="#2d3142"/>
+      <rect x="424" y="160.9346" width="40" height="259.0654" fill="#4f5d75"/>
+      <text x="340" y="233" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">50.8</text>
+      <text x="392" y="103" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">86.8</text>
+      <text x="444" y="157" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">72.0</text>
+      <text x="392" y="445" text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">presidio</text>
+
+      <!-- guardrails (builtin): 0.2615385, 0.9444444, 0.9302326. -->
+      <rect x="488" y="325.8462" width="40" height="94.1538"  fill="#bf4520"/>
+      <rect x="540" y="80.0000"  width="40" height="340.0000" fill="#2d3142"/>
+      <rect x="592" y="85.1163"  width="40" height="334.8837" fill="#4f5d75"/>
+      <text x="508" y="322" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">26.2</text>
+      <text x="560" y="76" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">94.4</text>
+      <text x="612" y="81" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">93.0</text>
+      <text x="560" y="445" text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">guardrails</text>
+
+      <!-- guardrails_custom: 0.9384615, 0.9384615, 0.8636364. -->
+      <rect x="656" y="82.1538"  width="40" height="337.8462" fill="#bf4520"/>
+      <rect x="708" y="82.1538"  width="40" height="337.8462" fill="#2d3142"/>
+      <rect x="760" y="109.0909" width="40" height="310.9091" fill="#4f5d75"/>
+      <text x="676" y="78"  text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">93.8</text>
+      <text x="728" y="78"  text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">93.8</text>
+      <text x="780" y="105" text-anchor="middle" fill="#2d3142" font-size="10" font-family="'Geist Mono', monospace">86.4</text>
+      <text x="728" y="445" text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">guardrails_custom</text>
+
+      <!-- comprehend: not run. centers 876. -->
+      <line x1="824" y1="420" x2="928" y2="420" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="876" y="415" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" font-style="italic">not run</text>
+      <text x="876" y="445" text-anchor="middle" fill="#2d3142" font-size="12" font-weight="500">comprehend</text>
+      <text x="876" y="462" text-anchor="middle" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace">AccessDenied</text>
+
+      <!-- Legend -->
+      <rect x="120" y="485" width="14" height="14" fill="#bf4520"/>
+      <text x="142" y="496" fill="#2d3142" font-size="12">Recall (overall)</text>
+      <rect x="290" y="485" width="14" height="14" fill="#2d3142"/>
+      <text x="312" y="496" fill="#2d3142" font-size="12">Recall (supported types)</text>
+      <rect x="520" y="485" width="14" height="14" fill="#4f5d75"/>
+      <text x="542" y="496" fill="#2d3142" font-size="12">Precision</text>
+    </svg>
+  </div>
+</body>
+</html>

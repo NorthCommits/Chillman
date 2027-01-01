@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chilman misses and false alarms by category · Bar chart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+    }
+    body { font-family: 'Geist', system-ui, sans-serif; background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: 'Geist Mono', monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 760px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Bar · Diagram Design</p>
+    <h1>Chilman misses and false alarms, by category</h1>
+
+    <svg viewBox="0 0 1040 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ce-title ce-desc">
+      <title id="ce-title">Chilman misses and false alarms by category</title>
+      <desc id="ce-desc">Horizontal bar chart of 12 misses in four categories and 8 false alarms in one category, on the frozen test split.</desc>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Plot area: x 380..940 (width 560, 0..10 on axis means 56 px/unit). y rows at 82,148,214,280,366. -->
+      <!-- X-axis gridlines for counts 0, 2, 4, 6, 8. -->
+      <line x1="380" y1="420" x2="940" y2="420" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+      <line x1="380" y1="60"  x2="380" y2="420" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+      <line x1="492" y1="60"  x2="492" y2="420" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="604" y1="60"  x2="604" y2="420" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="716" y1="60"  x2="716" y2="420" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="828" y1="60"  x2="828" y2="420" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+      <line x1="940" y1="60"  x2="940" y2="420" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+
+      <!-- X-axis tick labels -->
+      <text x="380" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">0</text>
+      <text x="492" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">2</text>
+      <text x="604" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">4</text>
+      <text x="716" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">6</text>
+      <text x="828" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">8</text>
+      <text x="940" y="438" text-anchor="middle" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">10</text>
+      <text x="660" y="460" text-anchor="middle" fill="#2d3142" font-size="12">Count of messages</text>
+
+      <!-- Section header: misses -->
+      <text x="360" y="75" text-anchor="end" fill="#2d3142" font-size="13" font-weight="600">MISSES (12)</text>
+
+      <!-- Row 1: Spelled-out PAN, 6. y=90..130 (h=40) -->
+      <text x="360" y="115" text-anchor="end" fill="#2d3142" font-size="12">Spelled-out PAN</text>
+      <rect x="380" y="90" width="336" height="40" fill="#bf4520"/>
+      <text x="726" y="115" fill="#2d3142" font-size="13" font-family="'Geist Mono', monospace" font-weight="500">6</text>
+
+      <!-- Row 2: Spelled-out phone, 2. y=146..186 -->
+      <text x="360" y="171" text-anchor="end" fill="#2d3142" font-size="12">Spelled-out phone</text>
+      <rect x="380" y="146" width="112" height="40" fill="#bf4520"/>
+      <text x="502" y="171" fill="#2d3142" font-size="13" font-family="'Geist Mono', monospace" font-weight="500">2</text>
+
+      <!-- Row 3: Bank account caught as phone, 2 -->
+      <text x="360" y="227" text-anchor="end" fill="#2d3142" font-size="12">Bank account caught as phone</text>
+      <rect x="380" y="202" width="112" height="40" fill="#bf4520"/>
+      <text x="502" y="227" fill="#2d3142" font-size="13" font-family="'Geist Mono', monospace" font-weight="500">2</text>
+
+      <!-- Row 4: Bank account, no context word, 2 -->
+      <text x="360" y="283" text-anchor="end" fill="#2d3142" font-size="12">Bank account, no context word</text>
+      <rect x="380" y="258" width="112" height="40" fill="#bf4520"/>
+      <text x="502" y="283" fill="#2d3142" font-size="13" font-family="'Geist Mono', monospace" font-weight="500">2</text>
+
+      <!-- Divider -->
+      <line x1="380" y1="318" x2="940" y2="318" stroke="rgba(45,49,66,0.15)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <!-- Section header: false alarms -->
+      <text x="360" y="348" text-anchor="end" fill="#2d3142" font-size="13" font-weight="600">FALSE ALARMS (8)</text>
+
+      <!-- Row 5: Phone-shaped number in clean message, 8 -->
+      <text x="360" y="395" text-anchor="end" fill="#2d3142" font-size="12">Phone-shaped number in clean message</text>
+      <rect x="380" y="370" width="448" height="40" fill="#4f5d75"/>
+      <text x="838" y="395" fill="#2d3142" font-size="13" font-family="'Geist Mono', monospace" font-weight="500">8</text>
+
+      <!-- Legend -->
+      <rect x="380" y="478" width="14" height="14" fill="#bf4520"/>
+      <text x="402" y="489" fill="#2d3142" font-size="12">Miss (gold span not caught as the right type)</text>
+      <rect x="720" y="478" width="14" height="14" fill="#4f5d75"/>
+      <text x="742" y="489" fill="#2d3142" font-size="12">False alarm (clean message flagged)</text>
+    </svg>
+  </div>
+</body>
+</html>
