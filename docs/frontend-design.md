@@ -31,13 +31,13 @@ CSS custom properties, light theme first. All of these live in one file, `fronte
   --c-paper:        #FAF8F3;
   --c-paper-2:      #F1ECDD;   /* input chrome, table head */
   --c-paper-3:      #FBF7E8;   /* inside-field notice */
-  --c-ink:          #141010;   /* primary text · 18.4:1 on paper */
-  --c-ink-2:        #524942;   /* secondary · 8.1:1 */
-  --c-ink-3:        #746A62;   /* tertiary, margin notes · 4.9:1 */
+  --c-ink:          #141010;   /* primary text · 17.8:1 on paper */
+  --c-ink-2:        #524942;   /* secondary · 8.3:1 */
+  --c-ink-3:        #746A62;   /* tertiary, margin notes · 5.0:1 */
   --c-rule:         #D4CCB9;   /* hairline rules */
 
   /* Accents */
-  --c-stamp:        #9C1F1A;   /* link, current step, scoreboard emphasis · 7.6:1 */
+  --c-stamp:        #9C1F1A;   /* link, current step, scoreboard emphasis · 7.5:1 */
   --c-stamp-wash:   #FBEEEC;   /* notice background */
   --c-highlight:    #FFF3B0;   /* identifier-highlight (warm yellow) */
 
@@ -52,7 +52,7 @@ CSS custom properties, light theme first. All of these live in one file, `fronte
      stamp; warning and success stay ink so hue carries meaning only at the
      two reds. */
   --c-focus:        #9C1F1A;
-  --c-error:        #7A1510;   /* deeper than stamp · 9.4:1 */
+  --c-error:        #7A1510;   /* deeper than stamp · 10.2:1 */
   --c-warning:      #141010;   /* ink; the warning reads by icon + copy */
   --c-success:      #141010;   /* success is quiet ink, not green */
 }
@@ -209,7 +209,7 @@ States:
 | Success | `DetectionFooter` rewrites to a detection line listing the count, then each type with its offset, each on its own column. Drives from the response's `detections` array. Identifier highlights appear inline in the textarea via a read-only overlay; textarea remains editable for a new run. |
 | No identifiers found | `DetectionFooter` reads "0 detected. The message was passed to the model unchanged." Reply renders below without any masking trace. |
 | Model off | Reply area shows the masked text card with the note "Model is off in this environment. Masking still ran." Button re-enables. |
-| Model error (with masked text) | Reply area shows the masked text card and a single-line error banner above it naming the class (timeout, upstream, server), per the `ChilmanError` / `ModelFailedError` shape from `backend/app/core/`. |
+| Model error (with masked text) | Reply area shows the masked text card and a single-line error banner above it. `backend/app/api/playground.py` returns one of two reasons: `model_timeout` ("The model took too long to reply.") or `model_error` ("The model could not reply."). No other class is surfaced. |
 | Rate limited (429) | Banner: "Too many runs in a short time. Wait a moment, then try again." Run is disabled for 30 seconds, measured client-side, since the API does not return a retry hint. |
 | Request failed | Banner: "The request did not reach the server. Check the network and try again." Input content preserved. |
 | Network offline | Same banner, with "offline" in place of "network". |
@@ -360,7 +360,7 @@ Lead copy: *200 messages, frozen 2027-01-01, SHA b8eab48…. 130 contain at leas
 H2: *Where it fails*
 Body, two paragraphs, measured misses first.
 
-1. *On the frozen 200-message set, we missed PAN 14 of 20 times, bank account 14 of 18 times, phone 16 of 18 times, and Hinglish messages 21 of 28 times. Every miss is listed on the scoreboard with the masked preview, the gold label and what our rules returned.*
+1. *On the 200-message test set we missed 12 of 130 identifiers: 6 of 20 PANs, 4 of 18 bank accounts and 2 of 18 phone numbers. Eight were spelled out in words, which our pattern rules do not read. The other four were bank account numbers.*
 2. *Names and addresses are not masked. That is a scope choice for this version and is named here so you can plan around it.*
 
 #### Fitting it to your stack
@@ -401,11 +401,10 @@ Two columns at 1440, stacked elsewhere. `MissesList` on the left (every chilman_
 
 #### Method and limits
 
-Three paragraphs:
+Two paragraphs:
 
 1. *The frozen set is 300 synthetic messages built by this project; 200 are scored here. The split and labels live in* `backend/bench/`.
-2. *Not in the set: speech-style spellings of identifiers, free-form addresses, names, and messages longer than 1000 characters.*
-3. *Amazon Comprehend appears as "not run" because a service control policy on the account blocks the API. It is not a missing subscription and cannot be enabled client-side.*
+2. *Amazon Comprehend: not run. A service control policy on our AWS account blocks it.*
 
 ---
 
@@ -496,7 +495,7 @@ Tests split by engine. **jsdom** (current Vitest setup) handles props, state tra
 8. **ScrollSequence.** Build the five-step section with `StepTick`. Wire a scroll-driven animation plus an IntersectionObserver fallback. Test (jsdom): the observer advances `data-step-current` when forced; reduced-motion path paints all five as static. Test (browser): scrolling through the section lights steps 1–5 in order.
 9. **TypesGallery.** Build the seven cards with English, Hindi and Hinglish examples, driven by a static TypeScript constant `identifier-examples.ts` colocated. Test (jsdom): every type has three language samples and one offset example; the PAN rule text says "required word boundaries on both sides".
 10. **Evidence on `/`.** Swap the existing scoreboard-lite section for `EvidenceTable` reading `frontend/public/results.json`. Reuse the existing assertion in `Scoreboard.test.tsx:187` ("frontend/public/results.json…"). Test (jsdom): existing scoreboard test keeps passing; new test asserts the precision + clean-passthrough paragraphs render separately.
-11. **Misses export.** Add a `backend/bench` helper that reads the frozen set result for `chilman_rules` only and writes `frontend/public/misses.json`: one array of `{ message, gold_labels, chilman_output }` for every miss, and one array of `{ message, flagged_span }` for every clean-message false alarm. No rule changes. No paid-API calls. The identifier values in the exported messages are masked (the script replaces each gold span with a mono placeholder before writing). Test (pytest): run the export against the frozen set, assert the counts match `results.json` (8 false alarms, 12 misses over 130 gold messages — adjust the test to whatever the export returns) and that no file written contains a raw PAN / UPI pattern.
+11. **Misses export.** Add a `backend/bench` helper that reads the frozen set result for `chilman_rules` only and writes `frontend/public/misses.json`: one array of `{ message, gold_labels, chilman_output }` for every missed identifier (12 of the 130 gold identifiers on the current run), and one array of `{ message, flagged_span }` for every clean-message false alarm (8 of the 70 clean messages on the current run). No rule changes. No paid-API calls. The identifier values in the exported messages are masked (the script replaces each gold span with a mono placeholder before writing). Test (pytest): run the export against the frozen set; assert the counts match `results.json` (adjust the test to the exact numbers the export returns); assert that no gold value from `backend/bench/`'s labelled set appears verbatim anywhere in `misses.json` — iterate over every gold string from the labels and grep the serialised JSON for each.
 12. **Scoreboard page.** Build the four summary tiles, the recall-by-type rows, the misses and false-alarms lists, and the method section. Reuse `EvidenceTable` from step 10; `MissesList` and `FalseAlarmsList` read `misses.json` from step 11. Test (jsdom): all sections render from `results.json` + `misses.json`; `comprehend` row shows its "not run" cell with the service-control-policy reason; the radio switch redraws bars. Test (browser): the recall-by-type bars extend to the right widths at 1440.
 
 Each task opens one PR from `develop` to `main` (per §13 of engineering standards). No application code in this design PR.
@@ -551,6 +550,3 @@ A first read on the spec draft, before the formal audit + critique:
 - Build order is the one in §7.
 - The misses and false-alarms lists come from `frontend/public/misses.json`, written by the new §7 task 11 export; no backend endpoint change; no paid-API call.
 
----
-
-This file was written on `develop`. It is not committed. Waiting on your approval.
