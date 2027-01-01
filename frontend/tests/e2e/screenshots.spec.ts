@@ -34,3 +34,59 @@ for (const route of ROUTES) {
     });
   }
 }
+
+for (const breakpoint of BREAKPOINTS) {
+  test(`screenshot home after Run at ${breakpoint.label}`, async ({ page }) => {
+    await page.route("**/v1/playground/run", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          masked_text: "My PAN is <PAN_1>",
+          detections: [
+            { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
+          ],
+          reply_masked: "I noticed <PAN_1>.",
+          reply_restored: "I noticed ABCPE1234F.",
+          model_error: null,
+        }),
+      });
+    });
+    await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole("button", { name: /^run$/i }).click();
+    await page.getByText("I noticed ABCPE1234F.").waitFor();
+    await page.screenshot({
+      path: resolve(OUT_DIR, `home-after-run-${breakpoint.label}.png`),
+      fullPage: true,
+    });
+  });
+
+  test(`screenshot home no identifiers at ${breakpoint.label}`, async ({ page }) => {
+    await page.route("**/v1/playground/run", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          masked_text: "Hello world",
+          detections: [],
+          reply_masked: "Hello to you too.",
+          reply_restored: "Hello to you too.",
+          model_error: null,
+        }),
+      });
+    });
+    await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const textarea = page.getByRole("textbox");
+    await textarea.fill("Hello world");
+    await page.getByRole("button", { name: /^run$/i }).click();
+    await page.getByText("Hello to you too.").waitFor();
+    await page.screenshot({
+      path: resolve(OUT_DIR, `home-no-identifiers-${breakpoint.label}.png`),
+      fullPage: true,
+    });
+  });
+}

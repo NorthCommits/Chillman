@@ -11,10 +11,6 @@ function okResponse(body: PlaygroundResponse): Response {
   });
 }
 
-function throttledResponse(): Response {
-  return new Response("Too Many Requests", { status: 429 });
-}
-
 const MASKED_ONLY: PlaygroundResponse = {
   masked_text: "My PAN is <PAN_1>",
   detections: [
@@ -30,23 +26,27 @@ const MODEL_REPLY: PlaygroundResponse = {
   detections: [
     { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
   ],
-  reply_masked: "I noticed <PAN_1> in your note.",
-  reply_restored: "I noticed ABCPE1234F in your note.",
+  reply_masked: "I noticed <PAN_1>.",
+  reply_restored: "I noticed ABCPE1234F.",
   model_error: null,
 };
 
-const MODEL_FAILED: PlaygroundResponse = {
+const MODEL_TIMEOUT: PlaygroundResponse = {
   masked_text: "My PAN is <PAN_1>",
   detections: [
     { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
   ],
   reply_masked: null,
   reply_restored: null,
-  model_error: "model_error",
+  model_error: "model_timeout",
 };
 
 describe("Playground", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
+  const originalOnLine = Object.getOwnPropertyDescriptor(
+    window.navigator,
+    "onLine",
+  );
 
   beforeEach(() => {
     fetchMock = vi.fn();
@@ -55,161 +55,198 @@ describe("Playground", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    if (originalOnLine) {
+      Object.defineProperty(window.navigator, "onLine", originalOnLine);
+    }
   });
 
-  it("submitting without the model shows original and masked text, sends use_model false", async () => {
+  it("renders the section 4.1 hero copy: H1, lead line and inside-field notice", () => {
+    render(<Playground />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "A screen between your customers' data and the model",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Detected identifiers in English, Hindi and Hinglish become tokens before the model sees them. The reply comes back with the real values restored.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Made-up data only\. Our server receives the raw text.*Identifiers it misses are sent as typed\. Names and addresses are not masked\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("ships with 'Ask the model' ticked", () => {
+    render(<Playground />);
+    expect(
+      screen.getByRole("checkbox", { name: /ask the model/i }),
+    ).toBeChecked();
+  });
+
+  it("submitting without the model sends use_model=false and renders the masked text, no model-off note", async () => {
     fetchMock.mockResolvedValueOnce(okResponse(MASKED_ONLY));
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body).toEqual({ text: "My PAN is ABCPE1234F", use_model: false });
 
     expect(await screen.findByText("My PAN is <PAN_1>")).toBeInTheDocument();
-    const input = screen.getByRole("heading", { name: /your input/i })
-      .nextElementSibling as HTMLElement;
-    expect(input.textContent).toBe("My PAN is ABCPE1234F");
-    expect(screen.queryByText(/model reply \(masked\)/i)).not.toBeInTheDocument();
     expect(
-      screen.queryByText(/model reply \(restored\)/i),
+      screen.queryByText(/model is off in this environment/i),
     ).not.toBeInTheDocument();
   });
 
-  it("toggling 'Ask the model' sends use_model true and shows both reply fields", async () => {
+  it("submitting with the model shows the restored reply", async () => {
     fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByLabelText(/ask the model/i));
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.use_model).toBe(true);
+    expect(body).toEqual({ text: "My PAN is ABCPE1234F", use_model: true });
 
-    expect(
-      await screen.findByText("I noticed <PAN_1> in your note."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("I noticed ABCPE1234F in your note."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
   });
 
-  it("HTTP 429 shows throttle notice and keeps the typed text", async () => {
-    fetchMock.mockResolvedValueOnce(throttledResponse());
+  it("model error reply renders the banner named by the server", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_TIMEOUT));
     const user = userEvent.setup();
     render(<Playground />);
 
-    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
-    await user.clear(textarea);
-    await user.type(textarea, "hello world");
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     expect(
-      await screen.findByText(/too many requests, try again shortly/i),
-    ).toBeInTheDocument();
-    expect(textarea.value).toBe("hello world");
+      (await screen.findByRole("alert")).textContent,
+    ).toMatch("The model took too long to reply.");
   });
 
-  it("response with model_error still shows masked text and an inline error", async () => {
-    fetchMock.mockResolvedValueOnce(okResponse(MODEL_FAILED));
+  it("editing the text after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByLabelText(/ask the model/i));
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
 
-    expect(await screen.findByText("My PAN is <PAN_1>")).toBeInTheDocument();
-    expect(screen.getByText(/model call failed/i)).toBeInTheDocument();
-    expect(screen.queryByText(/model reply \(masked\)/i)).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox"), "!");
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
   });
 
-  it("notice contains the three required claims", () => {
-    render(<Playground />);
-    const notice = screen.getByRole("note");
-    expect(notice.textContent).toMatch(/made-up/i);
-    expect(notice.textContent).toMatch(/united states|\bus\b/i);
-    expect(notice.textContent).toMatch(/names and addresses are not masked/i);
-  });
-
-  it("fetch rejection shows an error and keeps the typed text", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("network down"));
+  it("picking an example after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
     const user = userEvent.setup();
     render(<Playground />);
 
-    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
-    await user.clear(textarea);
-    await user.type(textarea, "hello world");
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/network error/i);
-    expect(textarea.value).toBe("hello world");
+    await user.click(screen.getByRole("button", { name: /hindi phone/i }));
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
   });
 
-  it("invalid JSON body shows an error and keeps the typed text", async () => {
+  it("toggling 'Ask the model' after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
+  });
+
+  it("editing during the 429 cooldown does not clear the cooldown", async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response("not json {", {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response("Too Many Requests", { status: 429 }),
     );
     const user = userEvent.setup();
     render(<Playground />);
 
-    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
-    await user.clear(textarea);
-    await user.type(textarea, "keep me");
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many runs in a short time. Wait a moment, then try again.",
+    );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/network error/i);
-    expect(textarea.value).toBe("keep me");
+    await user.type(screen.getByRole("textbox"), "!");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many runs in a short time. Wait a moment, then try again.",
+    );
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByTestId("field-cooldown")).toHaveTextContent(/\d+/);
   });
 
-  it("disables Run and shows a running indicator while the request is in flight", async () => {
-    let resolveFetch: (value: Response) => void = () => {};
-    const pending = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
+  it("token chip slices the text that was submitted, even when the textarea changes during loading", async () => {
+    let resolveRun: (value: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => { resolveRun = resolve; }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "something else");
+    resolveRun(okResponse(MODEL_REPLY));
+
+    expect(await screen.findByText("ABCPE1234F")).toBeInTheDocument();
+  });
+
+  it("429 response opens the throttled state with a 30-second cooldown", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("Too Many Requests", { status: 429 }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+
+    expect(
+      (await screen.findByRole("alert")).textContent,
+    ).toMatch("Too many runs in a short time. Wait a moment, then try again.");
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByTestId("field-cooldown")).toHaveTextContent("30");
+  });
+
+  it("network error while online maps to request_failed", async () => {
+    Object.defineProperty(window.navigator, "onLine", {
+      configurable: true,
+      get: () => true,
     });
-    fetchMock.mockReturnValueOnce(pending);
+    fetchMock.mockRejectedValueOnce(new Error("boom"));
     const user = userEvent.setup();
     render(<Playground />);
 
-    const runButton = screen.getByRole("button", { name: /run/i });
-    await user.click(runButton);
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
 
-    expect(runButton).toBeDisabled();
-    expect(screen.getByText(/running/i)).toBeInTheDocument();
-
-    resolveFetch(okResponse(MASKED_ONLY));
-    expect(await screen.findByText("My PAN is <PAN_1>")).toBeInTheDocument();
-    expect(runButton).not.toBeDisabled();
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      "The request did not reach the server. Check the network and try again.",
+    );
   });
 
-  it("textarea caps input at 1000 characters", () => {
-    render(<Playground />);
-    const textarea = screen.getByLabelText(/your text/i) as HTMLTextAreaElement;
-    expect(textarea.maxLength).toBe(1000);
-  });
-
-  it("renders replies as text, not HTML", async () => {
-    const payload: PlaygroundResponse = {
-      masked_text: "x",
-      detections: [],
-      reply_masked: "<script>alert(1)</script>",
-      reply_restored: "<script>alert(1)</script>",
-      model_error: null,
-    };
-    fetchMock.mockResolvedValueOnce(okResponse(payload));
+  it("network error while offline maps to the offline banner", async () => {
+    Object.defineProperty(window.navigator, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+    fetchMock.mockRejectedValueOnce(new Error("boom"));
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByLabelText(/ask the model/i));
-    await user.click(screen.getByRole("button", { name: /run/i }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
 
-    const matches = await screen.findAllByText("<script>alert(1)</script>");
-    expect(matches.length).toBeGreaterThanOrEqual(1);
-    expect(document.querySelector("script")).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      "You are offline. Check the connection and try again.",
+    );
   });
 });

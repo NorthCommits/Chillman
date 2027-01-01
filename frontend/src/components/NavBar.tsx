@@ -3,6 +3,8 @@ import "./NavBar.css";
 interface NavLink {
   href: string;
   label: string;
+  external?: boolean;
+  hideOnNarrow?: boolean;
 }
 
 interface NavBarProps {
@@ -12,6 +14,12 @@ interface NavBarProps {
 const NAV_LINKS: readonly NavLink[] = [
   { href: "/", label: "Playground" },
   { href: "/scoreboard", label: "Scoreboard" },
+  {
+    href: "https://github.com/NorthCommits/Chillman",
+    label: "GitHub",
+    external: true,
+    hideOnNarrow: true,
+  },
 ];
 
 export default function NavBar({ pathname }: NavBarProps) {
@@ -23,13 +31,19 @@ export default function NavBar({ pathname }: NavBarProps) {
         </a>
         <ul className="navbar-links">
           {NAV_LINKS.map((link) => {
-            const current = link.href === pathname;
+            const current = !link.external && link.href === pathname;
+            const className = link.hideOnNarrow
+              ? "navbar-link navbar-link--hide-on-narrow"
+              : "navbar-link";
             return (
               <li key={link.href}>
                 <a
                   href={link.href}
                   aria-current={current ? "page" : undefined}
-                  className="navbar-link"
+                  className={className}
+                  {...(link.external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
                 >
                   {link.label}
                 </a>

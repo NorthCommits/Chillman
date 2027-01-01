@@ -1,0 +1,11 @@
+.playground {
+  padding-bottom: var(--s-section-gap);
+}
+
+.playground-lead {
+  max-width: var(--measure);
+  font-size: var(--t-lg);
+  line-height: var(--lh-body);
+  color: var(--c-ink-2);
+  margin-bottom: var(--s-5);
+}
