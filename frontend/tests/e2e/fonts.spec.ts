@@ -2,30 +2,58 @@ import { test, expect } from "@playwright/test";
 
 const HINDI_TEXT = "नमस्ते दुनिया";
 
+interface ObservedFace {
+  family: string;
+  weight: string;
+  style: string;
+  status: string;
+}
+
+const EXPECTED_FACES: ReadonlyArray<Omit<ObservedFace, "status">> = [
+  { family: "Fraunces", weight: "100 900", style: "normal" },
+  { family: "Fraunces", weight: "100 900", style: "italic" },
+  { family: "Noto Serif Devanagari", weight: "100 900", style: "normal" },
+  { family: "IBM Plex Mono", weight: "400", style: "normal" },
+  { family: "IBM Plex Mono", weight: "500", style: "normal" },
+];
+
 test.describe("self-hosted fonts", () => {
-  test("Fraunces, Noto Serif Devanagari and IBM Plex Mono load", async ({ page }) => {
+  test("each @font-face is present in document.fonts with status loaded", async ({ page }) => {
     await page.goto("/");
 
-    const checks = await page.evaluate(async () => {
+    const faces: ObservedFace[] = await page.evaluate(async (hindi) => {
       await Promise.all([
         document.fonts.load('1em "Fraunces"'),
-        document.fonts.load('1em "Noto Serif Devanagari"'),
+        document.fonts.load('italic 1em "Fraunces"'),
+        document.fonts.load(`1em "Noto Serif Devanagari"`, hindi),
         document.fonts.load('400 1em "IBM Plex Mono"'),
         document.fonts.load('500 1em "IBM Plex Mono"'),
       ]);
       await document.fonts.ready;
-      return {
-        fraunces: document.fonts.check('1em "Fraunces"'),
-        deva: document.fonts.check('1em "Noto Serif Devanagari"'),
-        mono500: document.fonts.check('500 1em "IBM Plex Mono"'),
-        mono400: document.fonts.check('400 1em "IBM Plex Mono"'),
-      };
-    });
+      return Array.from(document.fonts).map((face) => ({
+        family: face.family,
+        weight: face.weight,
+        style: face.style,
+        status: face.status,
+      }));
+    }, HINDI_TEXT);
 
-    expect(checks.fraunces, "Fraunces must be loaded").toBe(true);
-    expect(checks.deva, "Noto Serif Devanagari must be loaded").toBe(true);
-    expect(checks.mono500, "IBM Plex Mono 500 must be loaded").toBe(true);
-    expect(checks.mono400, "IBM Plex Mono 400 must be loaded").toBe(true);
+    for (const want of EXPECTED_FACES) {
+      const match = faces.find(
+        (face) =>
+          face.family === want.family &&
+          face.weight === want.weight &&
+          face.style === want.style,
+      );
+      expect(
+        match,
+        `no FontFace for ${want.family} ${want.weight} ${want.style}`,
+      ).toBeDefined();
+      expect(
+        match!.status,
+        `${want.family} ${want.weight} ${want.style} did not reach status 'loaded'`,
+      ).toBe("loaded");
+    }
   });
 
   test("an H1 using --f-display resolves to Fraunces", async ({ page }) => {
