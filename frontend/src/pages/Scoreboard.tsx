@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PageHeader from "../components/PageHeader";
 import type { BenchmarkResults, DetectorResult } from "../results";
 
 type State =
@@ -141,7 +142,7 @@ export default function Scoreboard() {
   if (state.kind === "loading") {
     return (
       <main>
-        <h1>Chilman Scoreboard</h1>
+        <PageHeader title="Chilman Scoreboard" />
         <p role="status">Loading...</p>
       </main>
     );
@@ -150,7 +151,7 @@ export default function Scoreboard() {
   if (state.kind === "missing") {
     return (
       <main>
-        <h1>Chilman Scoreboard</h1>
+        <PageHeader title="Chilman Scoreboard" />
         <p>Results not published yet</p>
       </main>
     );
@@ -159,7 +160,7 @@ export default function Scoreboard() {
   if (state.kind === "invalid") {
     return (
       <main>
-        <h1>Chilman Scoreboard</h1>
+        <PageHeader title="Chilman Scoreboard" />
         <p>Results could not be read</p>
       </main>
     );
@@ -171,7 +172,7 @@ export default function Scoreboard() {
 
   return (
     <main>
-      <h1>Chilman Scoreboard</h1>
+      <PageHeader title="Chilman Scoreboard" />
       <p>
         Split: {data.split} | Samples: {data.sample_count} | Generated:{" "}
         {generatedLocal} | Dataset: {shortSha}

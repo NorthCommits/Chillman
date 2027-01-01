@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import PageHeader from "../components/PageHeader";
 import { runPlayground } from "../api";
 import type { PlaygroundResponse } from "../api";
 
@@ -39,7 +40,7 @@ export default function Playground() {
 
   return (
     <main>
-      <h1>Chilman Playground</h1>
+      <PageHeader title="Chilman Playground" />
       <p role="note">{NOTICE}</p>
 
       <form onSubmit={onSubmit}>

@@ -1,0 +1,92 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--c-paper);
+  color: var(--c-ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-paper);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+  font-size: var(--t-md);
+  line-height: var(--lh-body);
+  font-feature-settings: 'ss01';
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 500;
+  color: var(--c-ink);
+}
+
+h1 {
+  font-size: var(--t-xxl);
+  line-height: var(--lh-display);
+  letter-spacing: -0.005em;
+}
+
+h2 {
+  font-size: var(--t-xl);
+  line-height: var(--lh-title);
+}
+
+h3 {
+  font-size: var(--t-lg);
+  line-height: var(--lh-title);
+}
+
+p {
+  margin: 0 0 1em;
+  max-width: var(--measure);
+}
+
+a {
+  color: var(--c-stamp);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--c-stamp);
+  outline-offset: 3px;
+  border-radius: var(--r-1);
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--f-mono);
+  font-size: 0.95em;
+}
+
+:lang(hi),
+[lang="hi"] {
+  font-family: var(--f-deva);
+  line-height: var(--lh-hindi);
+}
+
+.page {
+  max-width: var(--column-max);
+  margin: 0 auto;
+  padding-inline: var(--page-pad-x);
+  padding-block: var(--s-6);
+}

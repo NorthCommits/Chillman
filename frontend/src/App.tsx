@@ -1,14 +1,20 @@
+import Footer from "./components/Footer";
+import NavBar from "./components/NavBar";
 import Playground from "./pages/Playground";
 import Scoreboard from "./pages/Scoreboard";
 
+const COMMIT_SHA = import.meta.env.VITE_COMMIT_SHA ?? "development";
+
 export default function App() {
-  const onScoreboard = window.location.pathname === "/scoreboard";
+  const pathname = typeof window === "undefined" ? "/" : window.location.pathname;
+  const onScoreboard = pathname === "/scoreboard";
   return (
     <>
-      <nav>
-        <a href="/">Playground</a> | <a href="/scoreboard">Scoreboard</a>
-      </nav>
-      {onScoreboard ? <Scoreboard /> : <Playground />}
+      <NavBar pathname={pathname} />
+      <main className="page">
+        {onScoreboard ? <Scoreboard /> : <Playground />}
+      </main>
+      <Footer commitSha={COMMIT_SHA} />
     </>
   );
 }
