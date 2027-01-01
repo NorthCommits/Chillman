@@ -1,6 +1,8 @@
 .identifier-highlight {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  height: 100%;
   margin: 0;
   padding: var(--s-4);
   border: none;
@@ -14,20 +16,9 @@
   word-break: normal;
   color: transparent;
   background: transparent;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
+  overflow: hidden;
   pointer-events: none;
   tab-size: 4;
-}
-
-.identifier-highlight::-webkit-scrollbar {
-  width: 15px;
-  background: transparent;
-}
-
-.identifier-highlight::-webkit-scrollbar-thumb {
-  background: transparent;
 }
 
 .identifier-mark {

@@ -21,6 +21,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={null}
+        width={null}
       />,
     );
     expect(screen.getByTestId("identifier-overlay")).toHaveAttribute(
@@ -39,6 +40,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={null}
+        width={null}
       />,
     );
     const mark = screen.getByTestId("identifier-overlay").querySelector("mark")!;
@@ -58,6 +60,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={null}
+        width={null}
       />,
     );
     const mark = screen.getByTestId("identifier-overlay").querySelector("mark")!;
@@ -77,6 +80,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={null}
+        width={null}
       />,
     );
     const mark = screen.getByTestId("identifier-overlay").querySelector("mark")!;
@@ -95,6 +99,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={null}
+        width={null}
       />,
     );
     const marks = within(screen.getByTestId("identifier-overlay")).getAllByText(
@@ -113,6 +118,7 @@ describe("IdentifierHighlight", () => {
         scrollTop={0}
         scrollLeft={0}
         activeIndex={0}
+        width={null}
       />,
     );
     const mark = screen.getByTestId("identifier-overlay").querySelector("mark")!;

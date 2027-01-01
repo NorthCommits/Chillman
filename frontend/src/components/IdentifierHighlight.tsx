@@ -8,6 +8,7 @@ export interface IdentifierHighlightProps {
   scrollTop: number;
   scrollLeft: number;
   activeIndex: number | null;
+  width: number | null;
 }
 
 interface Segment {
@@ -49,6 +50,7 @@ export default function IdentifierHighlight({
   scrollTop,
   scrollLeft,
   activeIndex,
+  width,
 }: IdentifierHighlightProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,6 +61,7 @@ export default function IdentifierHighlight({
 
   const segments = buildSegments(text, detections);
   let markIndex = 0;
+  const style = width !== null ? { width: `${width}px` } : undefined;
 
   return (
     <div
@@ -66,6 +69,7 @@ export default function IdentifierHighlight({
       className="identifier-highlight"
       aria-hidden="true"
       data-testid="identifier-overlay"
+      style={style}
     >
       {segments.map((segment, i) => {
         if (segment.kind === "text") {

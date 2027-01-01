@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PlaygroundDetection, PlaygroundResponse } from "../api";
 import IdentifierHighlight from "./IdentifierHighlight";
 import "./Field.css";
@@ -145,8 +145,27 @@ export default function Field(props: FieldProps) {
     state,
   } = props;
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [overlayScroll, setOverlayScroll] = useState({ top: 0, left: 0 });
+  const [overlayWidth, setOverlayWidth] = useState<number | null>(null);
   const [activeDetection, setActiveDetection] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    setOverlayWidth(el.clientWidth);
+  }, [value]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setOverlayWidth(el.clientWidth);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const count = codePointLength(value);
   const atCap = count >= MAX_TEXT_LENGTH;
@@ -198,9 +217,11 @@ export default function Field(props: FieldProps) {
               scrollTop={overlayScroll.top}
               scrollLeft={overlayScroll.left}
               activeIndex={activeDetection}
+              width={overlayWidth}
             />
           ) : null}
           <textarea
+            ref={textareaRef}
             id="field-textarea"
             className="field-textarea"
             value={value}
