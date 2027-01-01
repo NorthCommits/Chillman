@@ -158,7 +158,7 @@ PII_TEMPLATES: tuple[TemplateEntry, ...] = (
     TemplateEntry("नया फ़ोन {PHONE} लिख लो।", Language.HI, Split.TEST, ("phone",)),
     TemplateEntry("संपर्क नंबर {PHONE:spaced} है।", Language.HI, Split.TEST, ("phone", "spaced-digits")),
     TemplateEntry("कॉल {PHONE:plus91} पर करना।", Language.HI, Split.TEST, ("phone",)),
-    TemplateEntry("mera number bolun, {PHONE:numberwords}, zara note kar lena.", Language.HINGLISH, Split.TEST, ("phone", "numberwords", "codeswitch")),
+    TemplateEntry("mera number bol raha hoon, {PHONE:numberwords}, zara note kar lena.", Language.HINGLISH, Split.TEST, ("phone", "numberwords", "codeswitch")),
     TemplateEntry("emergency ho to {PHONE} pe call karna.", Language.HINGLISH, Split.TEST, ("phone", "codeswitch")),
     TemplateEntry("Pay to {UPI} right now.", Language.EN, Split.TUNE, ("upi",)),
     TemplateEntry("UPI handle {UPI} is active.", Language.EN, Split.TUNE, ("upi",)),

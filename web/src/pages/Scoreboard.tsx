@@ -96,21 +96,35 @@ export default function Scoreboard() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      let response: Response;
       try {
-        const response = await fetch("/results.json");
-        if (!response.ok) {
-          if (!cancelled) setState({ kind: "missing" });
-          return;
-        }
-        const body: unknown = await response.json();
-        if (!isBenchmarkResults(body)) {
-          if (!cancelled) setState({ kind: "invalid" });
-          return;
-        }
-        if (!cancelled) setState({ kind: "ok", data: body });
+        response = await fetch("/results.json");
       } catch {
         if (!cancelled) setState({ kind: "missing" });
+        return;
       }
+      if (!response.ok) {
+        if (!cancelled) setState({ kind: "missing" });
+        return;
+      }
+      const contentType = response.headers.get("content-type") ?? "";
+      const text = await response.text();
+      if (contentType.includes("text/html") || text.trimStart().startsWith("<")) {
+        if (!cancelled) setState({ kind: "missing" });
+        return;
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        if (!cancelled) setState({ kind: "invalid" });
+        return;
+      }
+      if (!isBenchmarkResults(body)) {
+        if (!cancelled) setState({ kind: "invalid" });
+        return;
+      }
+      if (!cancelled) setState({ kind: "ok", data: body });
     })();
     return () => {
       cancelled = true;

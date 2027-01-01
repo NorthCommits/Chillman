@@ -117,6 +117,47 @@ describe("Scoreboard", () => {
       expect(screen.getByText("Results could not be read")).toBeInTheDocument();
     });
   });
+
+  it("shows 'Results not published yet' when the response has Content-Type text/html", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("<!doctype html><html><body>index</body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+    );
+    render(<Scoreboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Results not published yet")).toBeInTheDocument();
+    });
+  });
+
+  it("shows 'Results not published yet' when the body starts with an HTML tag and content-type is missing", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("<!doctype html><html><body>SPA fallback</body></html>", {
+        status: 200,
+      }),
+    );
+    render(<Scoreboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Results not published yet")).toBeInTheDocument();
+    });
+  });
+
+  it("shows 'Results could not be read' when the body is neither HTML nor valid JSON", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("not json at all", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    render(<Scoreboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Results could not be read")).toBeInTheDocument();
+    });
+  });
 });
 
 describe("example fixture is not shipped as /results.json", () => {

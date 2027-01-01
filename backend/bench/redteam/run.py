@@ -21,13 +21,14 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     agent = build_agent(settings)
-    run_redteam(
+    result = run_redteam(
         agent=agent,
         detector=RuleDetector(),
         budget=args.budget,
         output_path=args.output,
         seed=args.seed,
     )
+    print(f"redteam: written={result.written} skipped={result.skipped}")
     return 0
 
 

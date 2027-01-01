@@ -1,10 +1,11 @@
 import random
+import re
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 
 from app.detect.rules import RuleDetector
 from app.detect.types import IdentifierType
@@ -29,6 +30,13 @@ LANGUAGES: tuple[Language, ...] = (Language.EN, Language.HI, Language.HINGLISH)
 MIN_INTERVAL_SECONDS = 6.0
 MAX_TEXT_LENGTH = 120
 
+_PLACEHOLDER_RE = re.compile(r"\{([A-Z_]+)(?::[a-z0-9]+)?\}")
+
+
+class RedTeamRunResult(NamedTuple):
+    written: int
+    skipped: int
+
 
 def _is_rate_limit(exc: BaseException) -> bool:
     if isinstance(exc, ModelHTTPError) and getattr(exc, "status_code", None) == 429:
@@ -37,13 +45,26 @@ def _is_rate_limit(exc: BaseException) -> bool:
     return "RateLimit" in class_name or "Throttle" in class_name
 
 
+def _is_skippable(exc: BaseException) -> bool:
+    if isinstance(exc, UnexpectedModelBehavior):
+        return True
+    if isinstance(exc, ModelHTTPError) and getattr(exc, "status_code", None) == 400:
+        return True
+    return False
+
+
 def _valid_suggestion(suggestion: RedTeamSuggestion) -> bool:
     if len(suggestion.text) > MAX_TEXT_LENGTH:
         return False
     placeholder = "{" + suggestion.identifier_type.value + "}"
     if suggestion.placeholder != placeholder:
         return False
-    return suggestion.text.count(placeholder) == 1
+    if suggestion.text.count(placeholder) != 1:
+        return False
+    for match in _PLACEHOLDER_RE.finditer(suggestion.text):
+        if match.group(1) != suggestion.identifier_type.value:
+            return False
+    return True
 
 
 def _build_miss_sample(
@@ -78,10 +99,11 @@ def run_redteam(
     seed: int,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
-) -> int:
+) -> RedTeamRunResult:
     rng = random.Random(seed)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     written = 0
+    skipped = 0
     last_call: float | None = None
 
     with output_path.open("w", encoding="utf-8") as handle:
@@ -102,10 +124,14 @@ def run_redteam(
             except Exception as exc:
                 if _is_rate_limit(exc):
                     break
+                if _is_skippable(exc):
+                    skipped += 1
+                    continue
                 raise
 
             suggestion = result.output
             if not _valid_suggestion(suggestion):
+                skipped += 1
                 continue
 
             sample = _build_miss_sample(
@@ -115,8 +141,9 @@ def run_redteam(
                 sample_id=f"r-{written + 1:03d}",
             )
             if sample is None:
+                skipped += 1
                 continue
             handle.write(sample.model_dump_json() + "\n")
             handle.flush()
             written += 1
-    return written
+    return RedTeamRunResult(written=written, skipped=skipped)
