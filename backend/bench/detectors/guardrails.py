@@ -30,7 +30,7 @@ _CUSTOM_REGEX_MAP: dict[str, IdentifierType] = {
     "bank_account": IdentifierType.BANK_ACCOUNT,
 }
 
-_DIGIT_CLASS = r"[0-9\u0966-\u096F]"
+_DIGIT_CLASS = "[0-9०-९]"
 
 _CUSTOM_REGEXES: list[dict[str, str]] = [
     {"name": "pan", "pattern": rf"[A-Z]{{5}}{_DIGIT_CLASS}{{4}}[A-Z]"},
