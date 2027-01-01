@@ -49,6 +49,8 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
     total_gold = 0
     total_caught = 0
     total_caught_any_type = 0
+    supported_gold = 0
+    supported_caught = 0
     true_positives = 0
     false_alarms = 0
     clean_messages_flagged = 0
@@ -67,6 +69,7 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
                 by_language=[],
                 recall=None,
                 recall_any_type=None,
+                recall_supported_types=None,
                 precision=None,
                 false_alarms=0,
                 clean_messages_flagged=0,
@@ -83,10 +86,14 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
             gold_by_type[gold.identifier_type] += 1
             gold_by_language[sample.language] += 1
             supported = gold.identifier_type in detector.supported_types
-            if supported and is_caught(gold, found, match_type=True):
+            if supported:
+                supported_gold += 1
+            caught_typed = supported and is_caught(gold, found, match_type=True)
+            if caught_typed:
                 caught_by_type[gold.identifier_type] += 1
                 caught_by_language[sample.language] += 1
                 total_caught += 1
+                supported_caught += 1
             if is_caught(gold, found, match_type=False):
                 total_caught_any_type += 1
 
@@ -123,6 +130,9 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
     ]
     recall = (total_caught / total_gold) if total_gold else None
     recall_any_type = (total_caught_any_type / total_gold) if total_gold else None
+    recall_supported_types = (
+        (supported_caught / supported_gold) if supported_gold else None
+    )
     total_detections = true_positives + false_alarms
     precision = (true_positives / total_detections) if total_detections else None
 
@@ -134,6 +144,7 @@ def score(detector: BenchDetector, samples: list[Sample]) -> DetectorResult:
         by_language=by_language,
         recall=recall,
         recall_any_type=recall_any_type,
+        recall_supported_types=recall_supported_types,
         precision=precision,
         false_alarms=false_alarms,
         clean_messages_flagged=clean_messages_flagged,

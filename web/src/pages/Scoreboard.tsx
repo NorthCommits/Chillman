@@ -53,6 +53,10 @@ function DetectorSection({ detector }: { detector: DetectorResult }) {
       <ul>
         <li>Recall: {formatPercent(detector.recall)}</li>
         <li>Recall (any type): {formatPercent(detector.recall_any_type)}</li>
+        <li>
+          Recall (supported types):{" "}
+          {formatPercent(detector.recall_supported_types)}
+        </li>
         <li>Precision: {formatPercent(detector.precision)}</li>
         <li>False alarms: {detector.false_alarms}</li>
         <li>Clean messages flagged: {detector.clean_messages_flagged}</li>
@@ -60,6 +64,9 @@ function DetectorSection({ detector }: { detector: DetectorResult }) {
         <li>Latency p95: {formatMs(detector.latency_ms_p95)}</li>
         <li>Cost per 1000: {formatCost(detector.cost_per_1000_usd)}</li>
       </ul>
+      <p>
+        Latency is not comparable between local and API detectors.
+      </p>
       {detector.by_type.length > 0 && (
         <>
           <h4>By type</h4>

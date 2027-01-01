@@ -135,6 +135,28 @@ def test_run_writes_public_results_file(tmp_path: Path) -> None:
     assert parsed.sample_count == 4
 
 
+def test_run_public_results_record_public_file_hash(tmp_path: Path) -> None:
+    import hashlib
+
+    public_path = FIXTURES / "public_set_sample.jsonl"
+    out = tmp_path / "results.json"
+    code = run(
+        Split.TUNE,
+        out,
+        freeze_path=tmp_path / "test.sha256",
+        plan=_fake_plan(),
+        public_path=public_path,
+    )
+    assert code == 0
+    main_parsed = BenchmarkResults.model_validate_json(out.read_text(encoding="utf-8"))
+    public_parsed = BenchmarkResults.model_validate_json(
+        out.with_name("results.public.json").read_text(encoding="utf-8"),
+    )
+    expected = hashlib.sha256(public_path.read_bytes()).hexdigest()
+    assert public_parsed.dataset_sha256 == expected
+    assert public_parsed.dataset_sha256 != main_parsed.dataset_sha256
+
+
 def test_run_reuses_detector_across_main_and_public_sets(tmp_path: Path, capsys) -> None:
     builds: dict[str, int] = {}
 

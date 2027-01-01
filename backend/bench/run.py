@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import hashlib
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -37,6 +38,7 @@ def _not_run(name: str, reason: str) -> DetectorResult:
         by_language=[],
         recall=None,
         recall_any_type=None,
+        recall_supported_types=None,
         precision=None,
         false_alarms=0,
         clean_messages_flagged=0,
@@ -186,7 +188,7 @@ def run(
             generated_at=datetime.now(UTC),
             split=split,
             sample_count=len(public_samples or []),
-            dataset_sha256=test_split_sha256(dataset_path),
+            dataset_sha256=hashlib.sha256(public_path.read_bytes()).hexdigest(),
             detectors=public_results,
         )
         public_target.parent.mkdir(parents=True, exist_ok=True)

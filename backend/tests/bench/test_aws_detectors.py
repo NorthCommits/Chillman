@@ -199,7 +199,7 @@ def test_guardrails_config_sets_input_action_and_enabled_custom() -> None:
         assert entry["inputEnabled"] is True
     regexes = params["sensitiveInformationPolicyConfig"]["regexesConfig"]
     names = {entry["name"] for entry in regexes}
-    assert {"pan", "aadhaar", "aadhaar_spaced", "upi", "ifsc", "bank_account"}.issubset(names)
+    assert {"pan", "aadhaar", "upi", "ifsc", "bank_account"}.issubset(names)
     for entry in regexes:
         assert entry["inputAction"] == "ANONYMIZE"
         assert entry["inputEnabled"] is True
@@ -368,3 +368,24 @@ def test_guardrails_failed_status_raises_detector_unavailable() -> None:
 
 def test_guardrails_cost_is_10_cents_per_1000() -> None:
     assert GuardrailsBenchDetector.cost_per_1000_usd == 0.10
+
+
+def test_guardrails_custom_patterns_accept_devanagari_and_separators() -> None:
+    import re
+    from bench.detectors.guardrails import _CUSTOM_REGEXES
+
+    patterns = {entry["name"]: entry["pattern"] for entry in _CUSTOM_REGEXES}
+    assert re.search(patterns["bank_account"], "१२३४५६७८९०१२")
+    assert re.search(patterns["aadhaar"], "1234-5678-9012")
+    assert re.search(patterns["aadhaar"], "1234 5678 9012")
+    assert re.search(patterns["aadhaar"], "१२३४ ५६७८ ९०१२")
+    assert re.search(patterns["aadhaar"], "१२३४-५६७८-९०१२")
+    assert re.search(patterns["pan"], "ABCDE१२३४F")
+
+
+def test_guardrails_custom_patterns_respect_bedrock_limits() -> None:
+    from bench.detectors.guardrails import _CUSTOM_REGEXES
+
+    assert 1 <= len(_CUSTOM_REGEXES) <= 30
+    for entry in _CUSTOM_REGEXES:
+        assert 1 <= len(entry["pattern"]) <= 500

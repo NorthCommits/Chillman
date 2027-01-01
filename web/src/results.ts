@@ -36,6 +36,7 @@ export interface DetectorResult {
   by_language: LanguageScore[];
   recall: number | null;
   recall_any_type: number | null;
+  recall_supported_types: number | null;
   precision: number | null;
   false_alarms: number;
   clean_messages_flagged: number;

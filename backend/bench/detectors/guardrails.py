@@ -25,19 +25,22 @@ _BUILTIN_PII_MAP: dict[str, IdentifierType] = {
 _CUSTOM_REGEX_MAP: dict[str, IdentifierType] = {
     "pan": IdentifierType.PAN,
     "aadhaar": IdentifierType.AADHAAR,
-    "aadhaar_spaced": IdentifierType.AADHAAR,
     "upi": IdentifierType.UPI,
     "ifsc": IdentifierType.IFSC,
     "bank_account": IdentifierType.BANK_ACCOUNT,
 }
 
+_DIGIT_CLASS = r"[0-9\u0966-\u096F]"
+
 _CUSTOM_REGEXES: list[dict[str, str]] = [
-    {"name": "pan", "pattern": r"[A-Z]{5}\d{4}[A-Z]"},
-    {"name": "aadhaar", "pattern": r"\b\d{12}\b"},
-    {"name": "aadhaar_spaced", "pattern": r"\b\d{4}\s\d{4}\s\d{4}\b"},
+    {"name": "pan", "pattern": rf"[A-Z]{{5}}{_DIGIT_CLASS}{{4}}[A-Z]"},
+    {
+        "name": "aadhaar",
+        "pattern": rf"{_DIGIT_CLASS}{{4}}[\s-]?{_DIGIT_CLASS}{{4}}[\s-]?{_DIGIT_CLASS}{{4}}",
+    },
     {"name": "upi", "pattern": r"[a-z0-9._-]+@[a-z]+"},
     {"name": "ifsc", "pattern": r"[A-Z]{4}0[A-Z0-9]{6}"},
-    {"name": "bank_account", "pattern": r"\b\d{10,16}\b"},
+    {"name": "bank_account", "pattern": rf"{_DIGIT_CLASS}{{10,16}}"},
 ]
 
 _UNAVAILABLE_CODES = frozenset(

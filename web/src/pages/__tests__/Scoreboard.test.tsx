@@ -91,6 +91,29 @@ describe("Scoreboard", () => {
     expect(find("Cost per 1000:").textContent).toBe("Cost per 1000: -");
   });
 
+  it("shows recall over supported types beside overall recall", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(RESULTS));
+    render(<Scoreboard />);
+
+    const section = await screen.findByLabelText("chilman_rules");
+    const items = within(section).getAllByRole("listitem");
+    const find = (label: string) =>
+      items.find((li) => li.textContent?.startsWith(label))!;
+    expect(find("Recall (supported types):").textContent).toBe(
+      "Recall (supported types): 91.00%",
+    );
+  });
+
+  it("labels latency as not comparable between local and API detectors", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(RESULTS));
+    render(<Scoreboard />);
+
+    const section = await screen.findByLabelText("chilman_rules");
+    expect(
+      within(section).getByText(/not comparable between local and API detectors/i),
+    ).toBeInTheDocument();
+  });
+
   it("shows 'Results not published yet' when fetch returns 404", async () => {
     fetchMock.mockResolvedValueOnce(notFoundResponse());
     render(<Scoreboard />);
@@ -161,8 +184,12 @@ describe("Scoreboard", () => {
 });
 
 describe("example fixture is not shipped as /results.json", () => {
-  it("web/public/results.json does not exist", () => {
+  it("web/public/results.json, if present, is not the example fixture", () => {
     const publicPath = path.join(__dirname, "../../../public/results.json");
-    expect(fs.existsSync(publicPath)).toBe(false);
+    if (!fs.existsSync(publicPath)) return;
+    const publicBytes = fs.readFileSync(publicPath);
+    const fixturePath = path.join(__dirname, "../../results.example.json");
+    const fixtureBytes = fs.readFileSync(fixturePath);
+    expect(publicBytes.equals(fixtureBytes)).toBe(false);
   });
 });
