@@ -132,7 +132,11 @@ describe("Field", () => {
       <Field
         {...baseProps({
           value: "My PAN is ABCPE1234F",
-          state: { kind: "success", response: SUCCESS_RESPONSE },
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
         })}
       />,
     );
@@ -144,12 +148,57 @@ describe("Field", () => {
     expect(screen.getByText("I noticed ABCPE1234F.")).toBeInTheDocument();
   });
 
-  it("no identifiers found: footer names the fact and reply renders without a masking trace", () => {
+  it("token chip slices the submitted text, even after the live textarea value changes", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "something completely different the user typed later",
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("ABCPE1234F")).toBeInTheDocument();
+  });
+
+  it("no identifiers without the model: caption reads '0 detected.' only", () => {
     render(
       <Field
         {...baseProps({
           value: "Hello world",
-          state: { kind: "no_identifiers", response: NO_HITS_RESPONSE },
+          useModel: false,
+          state: {
+            kind: "no_identifiers",
+            response: NO_HITS_RESPONSE,
+            submittedText: "Hello world",
+            useModel: false,
+          },
+        })}
+      />,
+    );
+    const caption = screen.getByText(/^0 detected\.?$/);
+    expect(caption).toBeInTheDocument();
+    expect(
+      screen.queryByText(/passed to the model unchanged/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hi\./)).not.toBeInTheDocument();
+  });
+
+  it("no identifiers with the model: caption adds the sentence and the restored reply shows below", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "Hello world",
+          useModel: true,
+          state: {
+            kind: "no_identifiers",
+            response: NO_HITS_RESPONSE,
+            submittedText: "Hello world",
+            useModel: true,
+          },
         })}
       />,
     );
@@ -158,22 +207,46 @@ describe("Field", () => {
         /0 detected\. The message was passed to the model unchanged/i,
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/<[A-Z_]+_\d+>/)).not.toBeInTheDocument();
+    expect(screen.getByText("Hi.")).toBeInTheDocument();
   });
 
-  it("model off: shows masked text card with the 'Model is off' note", () => {
+  it("no identifiers with the model and a model error: shows the banner in place of a reply", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "Hello world",
+          useModel: true,
+          state: {
+            kind: "no_identifiers",
+            response: { ...NO_HITS_RESPONSE, model_error: "model_timeout", reply_restored: null, reply_masked: null },
+            submittedText: "Hello world",
+            useModel: true,
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The model took too long to reply.",
+    );
+  });
+
+  it("model off: shows masked text card and does not carry the 'Model is off' note", () => {
     render(
       <Field
         {...baseProps({
           value: "My PAN is ABCPE1234F",
-          state: { kind: "model_off", response: MODEL_OFF_RESPONSE },
+          state: {
+            kind: "model_off",
+            response: MODEL_OFF_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
         })}
       />,
     );
     expect(screen.getByText("My PAN is <PAN_1>")).toBeInTheDocument();
     expect(
-      screen.getByText(/model is off in this environment. masking still ran/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/model is off in this environment/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^run$/i })).toBeEnabled();
   });
 
@@ -185,6 +258,7 @@ describe("Field", () => {
           state: {
             kind: "model_error",
             response: MODEL_ERROR_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
             reason: "model_timeout",
           },
         })}
@@ -204,6 +278,7 @@ describe("Field", () => {
           state: {
             kind: "model_error",
             response: MODEL_ERROR_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
             reason: "model_error",
           },
         })}
@@ -245,7 +320,7 @@ describe("Field", () => {
     expect(screen.getByRole("textbox")).toHaveValue("My PAN is ABCPE1234F");
   });
 
-  it("offline: banner uses 'offline' in place of 'network'", () => {
+  it("offline: banner reads 'You are offline. Check the connection and try again.'", () => {
     render(
       <Field
         {...baseProps({
@@ -255,7 +330,22 @@ describe("Field", () => {
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "The request did not reach the server. Check the offline and try again.",
+      "You are offline. Check the connection and try again.",
     );
+  });
+
+  it("matches the Ledger board: one bordered box holds header, notice, textarea and footer; examples sit outside it", () => {
+    const { container } = render(<Field {...baseProps({ value: "My PAN is ABCPE1234F" })} />);
+    const box = container.querySelector("[data-testid='field-box']");
+    expect(box, "expected a bordered .field-box container").not.toBeNull();
+    expect(box).toContainElement(screen.getByTestId("field-charcount"));
+    expect(box).toContainElement(screen.getByText(INSIDE_FIELD_NOTICE));
+    expect(box).toContainElement(screen.getByRole("textbox"));
+    expect(box).toContainElement(screen.getByRole("button", { name: /^run$/i }));
+    expect(box).toContainElement(screen.getByRole("checkbox", { name: /ask the model/i }));
+
+    const examples = container.querySelector(".field-examples");
+    expect(examples, "expected an examples row").not.toBeNull();
+    expect(box!.contains(examples!)).toBe(false);
   });
 });

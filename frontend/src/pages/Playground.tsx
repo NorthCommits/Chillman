@@ -21,9 +21,20 @@ const EXAMPLES: readonly PrefilledExample[] = [
 
 const THROTTLED_COOLDOWN_SECONDS = 30;
 
+function isClearableOnEdit(state: FieldState): boolean {
+  switch (state.kind) {
+    case "idle":
+    case "loading":
+    case "throttled":
+      return false;
+    default:
+      return true;
+  }
+}
+
 export default function Playground() {
   const [text, setText] = useState(DEFAULT_EXAMPLE);
-  const [useModel, setUseModel] = useState(false);
+  const [useModel, setUseModel] = useState(true);
   const [fieldState, setFieldState] = useState<FieldState>({ kind: "idle" });
 
   useEffect(() => {
@@ -41,9 +52,32 @@ export default function Playground() {
     return () => window.clearTimeout(timer);
   }, [fieldState]);
 
+  function clearResultIfApplicable() {
+    if (isClearableOnEdit(fieldState)) {
+      setFieldState({ kind: "idle" });
+    }
+  }
+
+  function handleTextChange(next: string) {
+    setText(next);
+    clearResultIfApplicable();
+  }
+
+  function handleUseExample(example: PrefilledExample) {
+    setText(example.text);
+    clearResultIfApplicable();
+  }
+
+  function handleToggleModel(next: boolean) {
+    setUseModel(next);
+    clearResultIfApplicable();
+  }
+
   async function onRun() {
+    const submittedText = text;
+    const submittedUseModel = useModel;
     setFieldState({ kind: "loading" });
-    const result = await runPlayground(text, useModel);
+    const result = await runPlayground(submittedText, submittedUseModel);
     if (result.kind === "throttled") {
       setFieldState({
         kind: "throttled",
@@ -61,20 +95,25 @@ export default function Playground() {
     }
     const response = result.data;
     if (response.detections.length === 0) {
-      setFieldState({ kind: "no_identifiers", response });
+      setFieldState({
+        kind: "no_identifiers",
+        response,
+        submittedText,
+        useModel: submittedUseModel,
+      });
       return;
     }
     if (response.model_error) {
       const reason =
         response.model_error === "model_timeout" ? "model_timeout" : "model_error";
-      setFieldState({ kind: "model_error", response, reason });
+      setFieldState({ kind: "model_error", response, submittedText, reason });
       return;
     }
-    if (useModel && response.reply_restored !== null) {
-      setFieldState({ kind: "success", response });
+    if (submittedUseModel && response.reply_restored !== null) {
+      setFieldState({ kind: "success", response, submittedText });
       return;
     }
-    setFieldState({ kind: "model_off", response });
+    setFieldState({ kind: "model_off", response, submittedText });
   }
 
   return (
@@ -83,11 +122,11 @@ export default function Playground() {
       <p className="playground-lead">{HERO_LEAD}</p>
       <Field
         value={text}
-        onChange={setText}
+        onChange={handleTextChange}
         examples={EXAMPLES}
-        onUseExample={(example) => setText(example.text)}
+        onUseExample={handleUseExample}
         useModel={useModel}
-        onToggleModel={setUseModel}
+        onToggleModel={handleToggleModel}
         onRun={onRun}
         state={fieldState}
       />

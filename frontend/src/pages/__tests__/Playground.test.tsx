@@ -80,11 +80,19 @@ describe("Playground", () => {
     ).toBeInTheDocument();
   });
 
-  it("submitting without the model sends use_model=false and renders the masked text in the model-off surface", async () => {
+  it("ships with 'Ask the model' ticked", () => {
+    render(<Playground />);
+    expect(
+      screen.getByRole("checkbox", { name: /ask the model/i }),
+    ).toBeChecked();
+  });
+
+  it("submitting without the model sends use_model=false and renders the masked text, no model-off note", async () => {
     fetchMock.mockResolvedValueOnce(okResponse(MASKED_ONLY));
     const user = userEvent.setup();
     render(<Playground />);
 
+    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
     await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -93,8 +101,8 @@ describe("Playground", () => {
 
     expect(await screen.findByText("My PAN is <PAN_1>")).toBeInTheDocument();
     expect(
-      screen.getByText(/model is off in this environment. masking still ran/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/model is off in this environment/i),
+    ).not.toBeInTheDocument();
   });
 
   it("submitting with the model shows the restored reply", async () => {
@@ -102,7 +110,6 @@ describe("Playground", () => {
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
     await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
@@ -116,12 +123,83 @@ describe("Playground", () => {
     const user = userEvent.setup();
     render(<Playground />);
 
-    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
     await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     expect(
       (await screen.findByRole("alert")).textContent,
     ).toMatch("The model took too long to reply.");
+  });
+
+  it("editing the text after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox"), "!");
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
+  });
+
+  it("picking an example after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /hindi phone/i }));
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
+  });
+
+  it("toggling 'Ask the model' after a run clears the result", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse(MODEL_REPLY));
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByText("I noticed ABCPE1234F.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: /ask the model/i }));
+    expect(screen.queryByText("I noticed ABCPE1234F.")).not.toBeInTheDocument();
+  });
+
+  it("editing during the 429 cooldown does not clear the cooldown", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("Too Many Requests", { status: 429 }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many runs in a short time. Wait a moment, then try again.",
+    );
+
+    await user.type(screen.getByRole("textbox"), "!");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many runs in a short time. Wait a moment, then try again.",
+    );
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByTestId("field-cooldown")).toHaveTextContent(/\d+/);
+  });
+
+  it("token chip slices the text that was submitted, even when the textarea changes during loading", async () => {
+    let resolveRun: (value: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => { resolveRun = resolve; }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "something else");
+    resolveRun(okResponse(MODEL_REPLY));
+
+    expect(await screen.findByText("ABCPE1234F")).toBeInTheDocument();
   });
 
   it("429 response opens the throttled state with a 30-second cooldown", async () => {
@@ -168,7 +246,7 @@ describe("Playground", () => {
     await user.click(screen.getByRole("button", { name: /^run$/i }));
 
     expect((await screen.findByRole("alert")).textContent).toMatch(
-      "The request did not reach the server. Check the offline and try again.",
+      "You are offline. Check the connection and try again.",
     );
   });
 });

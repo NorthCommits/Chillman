@@ -207,13 +207,15 @@ States:
 | Prefilled | Ships with the fake English/Hindi/Hinglish examples one click away. |
 | Loading (Run pressed) | Button disabled; caption switches to "Masking…". Notice stays. |
 | Success | `DetectionFooter` rewrites to a detection line listing the count, then each type with its offset, each on its own column. Drives from the response's `detections` array. Identifier highlights appear inline in the textarea via a read-only overlay; textarea remains editable for a new run. |
-| No identifiers found | `DetectionFooter` reads "0 detected. The message was passed to the model unchanged." Reply renders below without any masking trace. |
-| Model off | Reply area shows the masked text card with the note "Model is off in this environment. Masking still ran." Button re-enables. |
+| No identifiers found | With the model asked: `DetectionFooter` reads "0 detected. The message was passed to the model unchanged." and the restored reply (or the model error banner) renders below. Without the model: `DetectionFooter` reads "0 detected." with nothing else below. |
+| Model off (model not asked) | Reply area shows the masked text card alone. No "Model is off" note: the choice was the visitor's, so naming it adds nothing. Button re-enables. |
 | Model error (with masked text) | Reply area shows the masked text card and a single-line error banner above it. `backend/app/api/playground.py` returns one of two reasons: `model_timeout` ("The model took too long to reply.") or `model_error` ("The model could not reply."). No other class is surfaced. |
-| Rate limited (429) | Banner: "Too many runs in a short time. Wait a moment, then try again." Run is disabled for 30 seconds, measured client-side, since the API does not return a retry hint. |
+| Rate limited (429) | Banner: "Too many runs in a short time. Wait a moment, then try again." Run is disabled for 30 seconds, measured client-side, since the API does not return a retry hint. Editing the text during the cooldown keeps the cooldown running. |
 | Request failed | Banner: "The request did not reach the server. Check the network and try again." Input content preserved. |
-| Network offline | Same banner, with "offline" in place of "network". |
-| Identifiers tokenised | Each detection has a `TokenChip` under the field showing the start–end, the raw value, and the token. |
+| Network offline | Banner: "You are offline. Check the connection and try again." |
+| Identifiers tokenised | Each detection has a `TokenChip` under the field showing the start–end, the raw value (sliced from the submitted text so it survives edits made after Run), and the token. |
+| Edit after run | Typing in the textarea, clicking a prefilled example or toggling "Ask the model" clears the result surface back to idle so the visitor doesn't read a reply written against an older input. The 429 cooldown and the loading state are left alone. |
+| Default for "Ask the model" | The checkbox ships ticked: the product is the masking, and the reply is what shows it worked end to end. |
 
 ### 3.4 `IdentifierHighlight`
 
