@@ -45,7 +45,7 @@ Test split, 200 messages, 130 gold spans. `Recall (supported)` is recall restric
 
 ## What Chilman missed
 
-### Spelled-out PAN (6 misses, all BANK or PAN gold written as words)
+### Spelled-out PAN (6 misses)
 
 The PAN regex expects five letters, four digits, one letter. When the template writes each character out as a spoken word (`ay aitch dee pee pee seven ...`), none of those shapes is in the text. Not in scope for the current rules. All six are PAN golds.
 
@@ -133,7 +133,7 @@ Three independent groups of changes landed before the freeze. Each changes a dif
 
 ### Label review and freeze
 
-Before the freeze, the project owner and an AI assistant read through every test message during label review, checked the gold spans against the text and flagged edits. That review pass is why the spelled-out-identifier templates and several rewrites exist in test form.
+Before the freeze, the project owner and an AI assistant read through every test message during label review, checked the gold spans against the text and flagged edits.
 
 After owner approval, `cd backend && uv run --group bench python -m bench.dataset.freeze` wrote `backend/bench/data/test.sha256` with the test-split canonical hash `b8eab483896a27b050294d62e8c74a9a5fe6c702cad39f022d8629d1887501cf`. `bench.run` refuses to score the test split unless this file matches the current dataset.
 
