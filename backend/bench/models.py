@@ -18,6 +18,7 @@ class Language(StrEnum):
 class Split(StrEnum):
     TUNE = "tune"
     TEST = "test"
+    REDTEAM = "redteam"
 
 
 class DetectorStatus(StrEnum):
