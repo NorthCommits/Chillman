@@ -1,0 +1,364 @@
+{
+  "generated_at": "2027-01-01T05:13:03.948378Z",
+  "split": "test",
+  "sample_count": 200,
+  "dataset_sha256": "b8eab483896a27b050294d62e8c74a9a5fe6c702cad39f022d8629d1887501cf",
+  "detectors": [
+    {
+      "name": "chilman_rules",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        {
+          "identifier_type": "AADHAAR",
+          "gold": 20,
+          "caught": 20,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "PAN",
+          "gold": 20,
+          "caught": 14,
+          "supported": true,
+          "recall": 0.7
+        },
+        {
+          "identifier_type": "PHONE",
+          "gold": 18,
+          "caught": 16,
+          "supported": true,
+          "recall": 0.8888888888888888
+        },
+        {
+          "identifier_type": "UPI",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "BANK_ACCOUNT",
+          "gold": 18,
+          "caught": 14,
+          "supported": true,
+          "recall": 0.7777777777777778
+        },
+        {
+          "identifier_type": "IFSC",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "EMAIL",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        }
+      ],
+      "by_language": [
+        {
+          "language": "en",
+          "gold": 56,
+          "caught": 51,
+          "recall": 0.9107142857142857
+        },
+        {
+          "language": "hi",
+          "gold": 46,
+          "caught": 46,
+          "recall": 1.0
+        },
+        {
+          "language": "hinglish",
+          "gold": 28,
+          "caught": 21,
+          "recall": 0.75
+        }
+      ],
+      "recall": 0.9076923076923077,
+      "recall_any_type": 0.9230769230769231,
+      "recall_supported_types": 0.9076923076923077,
+      "precision": 0.9375,
+      "false_alarms": 8,
+      "clean_messages_flagged": 8,
+      "latency_ms_p50": 0.014812998415436596,
+      "latency_ms_p95": 0.02871664964914089,
+      "cost_per_1000_usd": 0.0
+    },
+    {
+      "name": "presidio",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        {
+          "identifier_type": "AADHAAR",
+          "gold": 20,
+          "caught": 18,
+          "supported": true,
+          "recall": 0.9
+        },
+        {
+          "identifier_type": "PAN",
+          "gold": 20,
+          "caught": 14,
+          "supported": true,
+          "recall": 0.7
+        },
+        {
+          "identifier_type": "PHONE",
+          "gold": 18,
+          "caught": 16,
+          "supported": true,
+          "recall": 0.8888888888888888
+        },
+        {
+          "identifier_type": "UPI",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "BANK_ACCOUNT",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "IFSC",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "EMAIL",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        }
+      ],
+      "by_language": [
+        {
+          "language": "en",
+          "gold": 56,
+          "caught": 30,
+          "recall": 0.5357142857142857
+        },
+        {
+          "language": "hi",
+          "gold": 46,
+          "caught": 26,
+          "recall": 0.5652173913043478
+        },
+        {
+          "language": "hinglish",
+          "gold": 28,
+          "caught": 10,
+          "recall": 0.35714285714285715
+        }
+      ],
+      "recall": 0.5076923076923077,
+      "recall_any_type": 0.5461538461538461,
+      "recall_supported_types": 0.868421052631579,
+      "precision": 0.719626168224299,
+      "false_alarms": 30,
+      "clean_messages_flagged": 19,
+      "latency_ms_p50": 1.329645499936305,
+      "latency_ms_p95": 2.0560604005368077,
+      "cost_per_1000_usd": 0.0
+    },
+    {
+      "name": "comprehend",
+      "status": "not_run",
+      "reason": "AccessDeniedException",
+      "by_type": [],
+      "by_language": [],
+      "recall": null,
+      "recall_any_type": null,
+      "recall_supported_types": null,
+      "precision": null,
+      "false_alarms": 0,
+      "clean_messages_flagged": 0,
+      "latency_ms_p50": null,
+      "latency_ms_p95": null,
+      "cost_per_1000_usd": null
+    },
+    {
+      "name": "guardrails",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        {
+          "identifier_type": "AADHAAR",
+          "gold": 20,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "PAN",
+          "gold": 20,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "PHONE",
+          "gold": 18,
+          "caught": 16,
+          "supported": true,
+          "recall": 0.8888888888888888
+        },
+        {
+          "identifier_type": "UPI",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "BANK_ACCOUNT",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "IFSC",
+          "gold": 18,
+          "caught": 0,
+          "supported": false,
+          "recall": 0.0
+        },
+        {
+          "identifier_type": "EMAIL",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        }
+      ],
+      "by_language": [
+        {
+          "language": "en",
+          "gold": 56,
+          "caught": 16,
+          "recall": 0.2857142857142857
+        },
+        {
+          "language": "hi",
+          "gold": 46,
+          "caught": 12,
+          "recall": 0.2608695652173913
+        },
+        {
+          "language": "hinglish",
+          "gold": 28,
+          "caught": 6,
+          "recall": 0.21428571428571427
+        }
+      ],
+      "recall": 0.26153846153846155,
+      "recall_any_type": 0.3,
+      "recall_supported_types": 0.9444444444444444,
+      "precision": 0.9302325581395349,
+      "false_alarms": 3,
+      "clean_messages_flagged": 3,
+      "latency_ms_p50": 122.99922949932807,
+      "latency_ms_p95": 177.00527499982854,
+      "cost_per_1000_usd": 0.1
+    },
+    {
+      "name": "guardrails_custom",
+      "status": "ran",
+      "reason": null,
+      "by_type": [
+        {
+          "identifier_type": "AADHAAR",
+          "gold": 20,
+          "caught": 20,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "PAN",
+          "gold": 20,
+          "caught": 14,
+          "supported": true,
+          "recall": 0.7
+        },
+        {
+          "identifier_type": "PHONE",
+          "gold": 18,
+          "caught": 16,
+          "supported": true,
+          "recall": 0.8888888888888888
+        },
+        {
+          "identifier_type": "UPI",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "BANK_ACCOUNT",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "IFSC",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        },
+        {
+          "identifier_type": "EMAIL",
+          "gold": 18,
+          "caught": 18,
+          "supported": true,
+          "recall": 1.0
+        }
+      ],
+      "by_language": [
+        {
+          "language": "en",
+          "gold": 56,
+          "caught": 54,
+          "recall": 0.9642857142857143
+        },
+        {
+          "language": "hi",
+          "gold": 46,
+          "caught": 46,
+          "recall": 1.0
+        },
+        {
+          "language": "hinglish",
+          "gold": 28,
+          "caught": 22,
+          "recall": 0.7857142857142857
+        }
+      ],
+      "recall": 0.9384615384615385,
+      "recall_any_type": 0.9384615384615385,
+      "recall_supported_types": 0.9384615384615385,
+      "precision": 0.8636363636363636,
+      "false_alarms": 30,
+      "clean_messages_flagged": 25,
+      "latency_ms_p50": 126.05849999999919,
+      "latency_ms_p95": 159.05674229998112,
+      "cost_per_1000_usd": 0.1
+    }
+  ]
+}
