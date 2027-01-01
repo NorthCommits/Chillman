@@ -1,0 +1,90 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`design tokens > matches the recorded snapshot 1`] = `
+":root {
+  --c-paper:        #FAF8F3;
+  --c-paper-2:      #F1ECDD;
+  --c-paper-3:      #FBF7E8;
+  --c-ink:          #141010;
+  --c-ink-2:        #524942;
+  --c-ink-3:        #746A62;
+  --c-rule:         #D4CCB9;
+
+  --c-stamp:        #9C1F1A;
+  --c-stamp-wash:   #FBEEEC;
+  --c-highlight:    #FFF3B0;
+
+  --c-band:         #0F1418;
+  --c-band-ink:     #ECE6D8;
+  --c-band-muted:   #BDB5A6;
+  --c-band-dim:     #8A8176;
+  --c-slat:         #F4E3B8;
+
+  --c-focus:        #9C1F1A;
+  --c-error:        #7A1510;
+  --c-warning:      #141010;
+  --c-success:      #141010;
+
+  --f-display: 'Fraunces', Georgia, serif;
+  --f-body:    'Fraunces', Georgia, serif;
+  --f-deva:    'Noto Serif Devanagari', 'Fraunces', Georgia, serif;
+  --f-mono:    'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --t-xxl: clamp(2.25rem, 1.10rem + 4.90vw, 4.00rem);
+  --t-xl:  clamp(1.75rem, 1.05rem + 3.00vw, 2.50rem);
+  --t-lg:  clamp(1.25rem, 0.95rem + 1.30vw, 1.50rem);
+  --t-md:  clamp(1.00rem, 0.95rem + 0.20vw, 1.125rem);
+  --t-sm:  0.9375rem;
+  --t-xs:  0.875rem;
+
+  --lh-display: 1.00;
+  --lh-title:   1.10;
+  --lh-body:    1.55;
+  --lh-hindi:   1.75;
+  --lh-mono:    1.45;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 22px;
+  --s-6: 32px;
+  --s-7: 44px;
+  --s-8: 64px;
+  --s-9: 88px;
+
+  --gutter-margin: 190px;
+  --measure:       820px;
+  --column-max:    1120px;
+  --page-pad-x:    clamp(16px, 2vw, 80px);
+  --s-section-gap: clamp(64px, 6vw, 120px);
+
+  --r-0: 0;
+  --r-1: 2px;
+  --r-2: 0;
+
+  --border-thin: 1px solid var(--c-rule);
+  --border-ink:  1px solid var(--c-ink);
+  --border-2:    2px solid var(--c-ink);
+  --border-red:  2px solid var(--c-stamp);
+
+  --dur-fast:    120ms;
+  --dur-micro:   180ms;
+  --dur-step:    280ms;
+  --dur-sign:    900ms;
+
+  --ease-out:    cubic-bezier(0.16, 1, 0.30, 1);
+  --ease-inout:  cubic-bezier(0.65, 0.05, 0.36, 1);
+  --ease-linear: linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast:  1ms;
+    --dur-micro: 1ms;
+    --dur-step:  1ms;
+    --dur-sign:  1ms;
+  }
+}
+"
+`;
