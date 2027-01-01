@@ -138,6 +138,17 @@ def test_upi_letter_start_still_detected():
     assert detection.identifier_type == "UPI"
 
 
+@pytest.mark.parametrize("text, expected_value", [
+    ("mail ravi.k@163.com now", "ravi.k@163.com"),
+    ("mail accounts@3m.com today", "accounts@3m.com"),
+    ("mail ravi@1stcorp.co.in", "ravi@1stcorp.co.in"),
+])
+def test_email_digit_led_domain_is_still_email(text, expected_value):
+    [detection] = RuleDetector().detect(text)
+    assert detection.identifier_type == "EMAIL"
+    assert text[detection.start:detection.end] == expected_value
+
+
 @pytest.mark.parametrize("text", [
     "my id is 000000000000 ok",
     "my id is 111111111111 ok",

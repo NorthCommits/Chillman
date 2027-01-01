@@ -14,7 +14,7 @@ _PHONE = re.compile(
 )
 _PAN = re.compile(r"\b[A-Za-z]{5}[0-9]{4}[A-Za-z]\b")
 _IFSC = re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b")
-_EMAIL_OR_UPI = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z][A-Za-z0-9.-]*")
+_EMAIL_OR_UPI = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+")
 _BANK_ACCOUNT = re.compile(r"\b\d{9,18}\b")
 
 _AADHAAR_CONTEXT = re.compile(r"aadhaar|आधार", re.IGNORECASE)
@@ -77,7 +77,12 @@ class RuleDetector:
             while end > match.start() and text[end - 1] in _EMAIL_TRAILING_STRIP:
                 end -= 1
             suffix = text[match.start():end].split("@", 1)[1]
-            identifier = IdentifierType.EMAIL if "." in suffix else IdentifierType.UPI
+            if "." in suffix:
+                identifier = IdentifierType.EMAIL
+            else:
+                if not suffix or not suffix[0].isalpha():
+                    continue
+                identifier = IdentifierType.UPI
             candidates.append(_Candidate(identifier, match.start(), end))
         return candidates
 
