@@ -63,6 +63,38 @@ for (const breakpoint of BREAKPOINTS) {
     });
   });
 
+  test(`screenshot home Hindi after Run at ${breakpoint.label}`, async ({ page }) => {
+    const text = "मेरा फोन 9876543210 है";
+    const chars = Array.from(text);
+    const start = chars.indexOf("9");
+    const end = start + 10;
+    await page.route("**/v1/playground/run", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          masked_text: "मेरा फोन <PHONE_1> है",
+          detections: [
+            { identifier_type: "PHONE", start, end, token: "<PHONE_1>" },
+          ],
+          reply_masked: "ठीक है, मैं <PHONE_1> नोट कर लेता हूँ।",
+          reply_restored: "ठीक है, मैं 9876543210 नोट कर लेता हूँ।",
+          model_error: null,
+        }),
+      });
+    });
+    await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole("textbox").fill(text);
+    await page.getByRole("button", { name: /^run$/i }).click();
+    await page.getByText("ठीक है, मैं 9876543210 नोट कर लेता हूँ।").waitFor();
+    await page.screenshot({
+      path: resolve(OUT_DIR, `home-hindi-after-run-${breakpoint.label}.png`),
+      fullPage: true,
+    });
+  });
+
   test(`screenshot home no identifiers at ${breakpoint.label}`, async ({ page }) => {
     await page.route("**/v1/playground/run", async (route) => {
       await route.fulfill({

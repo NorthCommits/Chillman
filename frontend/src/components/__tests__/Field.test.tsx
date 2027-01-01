@@ -334,6 +334,96 @@ describe("Field", () => {
     );
   });
 
+  it("overlay renders for a success run when the textarea still holds the submitted text", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByTestId("identifier-overlay")).toBeInTheDocument();
+  });
+
+  it("overlay hides as soon as the textarea differs from the submitted text", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "something else",
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
+        })}
+      />,
+    );
+    expect(screen.queryByTestId("identifier-overlay")).not.toBeInTheDocument();
+  });
+
+  it("overlay is not shown during loading", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: { kind: "loading" },
+        })}
+      />,
+    );
+    expect(screen.queryByTestId("identifier-overlay")).not.toBeInTheDocument();
+  });
+
+  it("TokenChip carries a 'Copy token' button and writes the token to the clipboard when pressed", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
+        })}
+      />,
+    );
+    const copyButton = screen.getByRole("button", {
+      name: /copy token <PAN_1>/i,
+    });
+    await user.click(copyButton);
+    expect(writeText).toHaveBeenCalledWith("<PAN_1>");
+  });
+
+  it("hovering a TokenChip paints its matching overlay mark as active", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "success",
+            response: SUCCESS_RESPONSE,
+            submittedText: "My PAN is ABCPE1234F",
+          },
+        })}
+      />,
+    );
+    const chip = container.querySelector("[data-token-index='0']")!;
+    await user.hover(chip as Element);
+    const mark = container.querySelector("mark")!;
+    expect(mark.className).toMatch(/identifier-mark--active/);
+  });
+
   it("matches the Ledger board: one bordered box holds header, notice, textarea and footer; examples sit outside it", () => {
     const { container } = render(<Field {...baseProps({ value: "My PAN is ABCPE1234F" })} />);
     const box = container.querySelector("[data-testid='field-box']");

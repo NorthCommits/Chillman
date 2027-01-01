@@ -52,12 +52,19 @@
   max-width: none;
 }
 
+.field-textarea-wrap {
+  position: relative;
+  background: var(--c-paper);
+}
+
 .field-textarea {
+  position: relative;
   font-family: var(--f-mono);
   font-size: var(--t-md);
   line-height: var(--lh-mono);
+  letter-spacing: normal;
   color: var(--c-ink);
-  background: var(--c-paper);
+  background: transparent;
   border: none;
   border-radius: 0;
   padding: var(--s-4);
@@ -65,6 +72,12 @@
   min-height: 160px;
   width: 100%;
   box-sizing: border-box;
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+  z-index: 1;
 }
 
 .field-textarea:focus {
@@ -253,7 +266,7 @@
 
 .field-token {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   gap: var(--s-3);
   align-items: baseline;
   padding: var(--s-2) var(--s-3);
@@ -261,6 +274,17 @@
   border-radius: var(--r-1);
   font-family: var(--f-mono);
   font-size: var(--t-xs);
+  cursor: default;
+}
+
+.field-token:focus-visible {
+  outline: 2px solid var(--c-stamp);
+  outline-offset: 2px;
+}
+
+.field-token--active {
+  background: var(--c-highlight);
+  border-color: var(--c-ink-2);
 }
 
 .field-token-offsets {
@@ -273,4 +297,26 @@
 
 .field-token-mono {
   color: var(--c-stamp);
+}
+
+.field-token-copy {
+  font-family: var(--f-body);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--c-ink-2);
+  background: transparent;
+  border: 1px solid var(--c-rule);
+  border-radius: var(--r-1);
+  padding: 2px var(--s-2);
+  cursor: pointer;
+}
+
+.field-token-copy:hover {
+  color: var(--c-ink);
+  border-color: var(--c-ink-2);
+}
+
+.field-token-copy:focus-visible {
+  outline: 2px solid var(--c-stamp);
+  outline-offset: 2px;
 }

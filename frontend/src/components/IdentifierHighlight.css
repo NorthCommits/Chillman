@@ -1,0 +1,34 @@
+.identifier-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  margin: 0;
+  padding: var(--s-4);
+  border: none;
+  box-sizing: border-box;
+  font-family: var(--f-mono);
+  font-size: var(--t-md);
+  line-height: var(--lh-mono);
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: transparent;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  tab-size: 4;
+}
+
+.identifier-mark {
+  background: var(--c-highlight);
+  color: transparent;
+  box-shadow: 2px 0 0 0 var(--c-highlight), -2px 0 0 0 var(--c-highlight);
+  border-radius: 0;
+}
+
+.identifier-mark--active {
+  background: var(--c-slat);
+  box-shadow: 2px 0 0 0 var(--c-slat), -2px 0 0 0 var(--c-slat);
+}
