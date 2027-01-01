@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DarkBand from "../components/DarkBand";
 import Field from "../components/Field";
 import type { FieldState, PrefilledExample } from "../components/Field";
 import PageHeader from "../components/PageHeader";
@@ -130,6 +131,7 @@ export default function Playground() {
         onRun={onRun}
         state={fieldState}
       />
+      <DarkBand />
     </article>
   );
 }
