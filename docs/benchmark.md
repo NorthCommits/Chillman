@@ -1,6 +1,6 @@
 # Benchmark, frozen test split
 
-The dataset was frozen after owner approval and scored once on 2027-01-01. The raw scoreboard output is committed at `web/public/results.json` and renders in the web scoreboard.
+The dataset was frozen after owner approval and scored once on 2027-01-01. The raw scoreboard output is committed at `frontend/public/results.json` and renders in the web scoreboard.
 
 ## One-minute summary
 

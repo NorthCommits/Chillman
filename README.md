@@ -225,13 +225,13 @@ The `test` split is only runnable after `backend/bench/data/test.sha256` is writ
 
 ## Web playground
 
-From `web/`:
+From `frontend/`:
 
 ```
 npm install
 npm run dev        # http://localhost:5173
 npm test           # Vitest
-npm run build      # static bundle in web/dist
+npm run build      # static bundle in frontend/dist
 ```
 
 `npm run dev` proxies `/v1` to `http://localhost:8000`, so the backend from the previous section serves the playground directly. The playground calls `POST /v1/playground/run`, caps the text area at 1000 characters, and persists nothing. The UI has no styling applied yet.
@@ -242,14 +242,14 @@ npm run build      # static bundle in web/dist
 cd backend && uv run pytest -q                      # core backend
 cd backend && uv run --group bench pytest -q        # backend + bench suite
 cd infra   && uv run pytest -q                      # CDK stacks
-cd web     && npm test                              # web
+cd frontend && npm test                             # frontend
 ```
 
 Both Python suites run on moto and need no AWS access.
 
 ## Deploy with CDK
 
-CDK never invokes Docker. The deploy is two passes because the web bundle has to know the API Gateway URL before it is built: `ChilmanWebStack` copies `web/dist` at synth time, and a bundle without `VITE_API_URL` points at nothing. `ChilmanStack` sets a CORS rule on the API that allows the CloudFront origin only when `web/dist` is present at synth; synthesising later without `web/dist` removes that CORS rule.
+CDK never invokes Docker. The deploy is two passes because the web bundle has to know the API Gateway URL before it is built: `ChilmanWebStack` copies `frontend/dist` at synth time, and a bundle without `VITE_API_URL` points at nothing. `ChilmanStack` sets a CORS rule on the API that allows the CloudFront origin only when `frontend/dist` is present at synth; synthesising later without `frontend/dist` removes that CORS rule.
 
 Put the two SSM SecureStrings once before the first deploy (names match `CHILMAN_HASH_SECRET_PARAMETER` and `CHILMAN_LLM_API_KEY_PARAMETER`):
 
@@ -264,22 +264,22 @@ First deploy, from the repo root:
 # 1. Build the Lambda bundle.
 cd backend && uv run python scripts/build_lambda.py && cd ..
 
-# 2. Deploy the backend only, with no web/dist on disk yet.
+# 2. Deploy the backend only, with no frontend/dist on disk yet.
 cd infra && uv sync && uv run pytest && uv run cdk deploy ChilmanStack && cd ..
 
 # 3. Read the API Gateway URL.
 aws apigatewayv2 get-apis --region ap-south-1 --query "Items[].ApiEndpoint"
 
 # 4. Build the web bundle with that URL.
-cd web && VITE_API_URL=<api-endpoint-from-step-3> npm run build && cd ..
+cd frontend && VITE_API_URL=<api-endpoint-from-step-3> npm run build && cd ..
 
 # 5. Deploy both stacks; this time ChilmanWebStack is synthesised and ChilmanStack picks up the CORS rule for the CloudFront origin.
 cd infra && uv run cdk deploy --all
 ```
 
-Later deploys can skip steps 3 and 4 as long as `web/dist` stays on disk with a bundle that still points at the right API URL. Running `cdk deploy --all` with `web/dist` missing redeploys `ChilmanStack` without the CloudFront CORS rule; `ChilmanWebStack` is left in place (CDK does not destroy it from an `--all` that simply no longer synthesises it). Remove `ChilmanWebStack` explicitly with `cdk destroy ChilmanWebStack` when that is the intent.
+Later deploys can skip steps 3 and 4 as long as `frontend/dist` stays on disk with a bundle that still points at the right API URL. Running `cdk deploy --all` with `frontend/dist` missing redeploys `ChilmanStack` without the CloudFront CORS rule; `ChilmanWebStack` is left in place (CDK does not destroy it from an `--all` that simply no longer synthesises it). Remove `ChilmanWebStack` explicitly with `cdk destroy ChilmanWebStack` when that is the intent.
 
-`ChilmanStack` provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. `ChilmanWebStack` provisions an S3 site bucket and a CloudFront distribution that serves `web/dist`. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs; use the `aws cloudformation list-stack-resources` command from the local-setup section to look them up.
+`ChilmanStack` provisions DynamoDB tables, two KMS keys, an envelope-encrypted S3 archive bucket, an HTTP API Gateway and the Lambda function. `ChilmanWebStack` provisions an S3 site bucket and a CloudFront distribution that serves `frontend/dist`. The region is pinned to `ap-south-1` in `infra/app.py`. Bedrock access is only required when `CHILMAN_MODEL_PROVIDER=bedrock`. The stack does not publish the created DynamoDB, KMS or S3 ids as CloudFormation outputs; use the `aws cloudformation list-stack-resources` command from the local-setup section to look them up.
 
 ## Project layout
 
@@ -306,7 +306,7 @@ infra/
   stacks/chilman_stack.py
   stacks/web_stack.py
   tests/
-web/
+frontend/
   src/           React playground
   index.html, vite.config.ts, package.json
 docs/

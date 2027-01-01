@@ -116,7 +116,7 @@ Plan 2 runs wave by wave. In waves 1 to 4 the main session dispatches exactly tw
 | Owner | May change |
 | --- | --- |
 | Lane A subagent | `backend/bench/`, `backend/tests/bench/` |
-| Lane B subagent | `backend/app/`, `backend/tests/test_playground*.py`, `infra/`, `web/` (including its package files) |
+| Lane B subagent | `backend/app/`, `backend/tests/test_playground*.py`, `infra/`, `frontend/` (including its package files) |
 | Main session only | `backend/pyproject.toml`, `infra/pyproject.toml`, lock files, `docs/`, `README.md`, `.env.example`, `.gitignore`, all git commands |
 
 Subagent rules:
@@ -125,4 +125,4 @@ Subagent rules:
 - A subagent that needs a dependency or another lane's file stops and reports.
 - Run only your own lane's tests while the other lane is working.
 
-After both lanes finish each wave, the main session runs every test suite, commits, pushes and opens one pull request from `develop` to `main`. The next wave only starts after the owner merges it. All tests: `cd backend && uv run --group bench pytest -q`, `cd infra && uv run pytest -q`, and from wave 2 `cd web && npm test`.
+After both lanes finish each wave, the main session runs every test suite, commits, pushes and opens one pull request from `develop` to `main`. The next wave only starts after the owner merges it. All tests: `cd backend && uv run --group bench pytest -q`, `cd infra && uv run pytest -q`, and from wave 2 `cd frontend && npm test`.
