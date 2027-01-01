@@ -99,12 +99,48 @@ def test_detector_unavailable_translates_to_not_run() -> None:
     assert result.by_language == []
     assert result.recall is None
     assert result.recall_any_type is None
+    assert result.recall_supported_types is None
     assert result.precision is None
     assert result.false_alarms == 0
     assert result.clean_messages_flagged == 0
     assert result.latency_ms_p50 is None
     assert result.latency_ms_p95 is None
     assert result.cost_per_1000_usd is None
+
+
+def test_recall_supported_types_equals_recall_when_all_types_supported() -> None:
+    gold = Detection(identifier_type=IdentifierType.PAN, start=0, end=10)
+    samples = [_sample("ABCDE1234F ok", [gold])]
+    detector = _FixedDetector(
+        [Detection(identifier_type=IdentifierType.PAN, start=0, end=10)]
+    )
+    result = score(detector, samples)
+    assert result.recall == 1.0
+    assert result.recall_supported_types == 1.0
+
+
+def test_recall_supported_types_ignores_unsupported_gold() -> None:
+    pan_gold = Detection(identifier_type=IdentifierType.PAN, start=4, end=14)
+    upi_gold = Detection(identifier_type=IdentifierType.UPI, start=0, end=3)
+    samples = [
+        _sample("PAN ABCDE1234F end", [pan_gold], identifier="s-1"),
+        _sample("upi someone@okaxis", [upi_gold], identifier="s-2"),
+    ]
+    detector = _FixedDetector(
+        [Detection(identifier_type=IdentifierType.PAN, start=4, end=14)],
+        supported=frozenset({IdentifierType.PAN}),
+    )
+    result = score(detector, samples)
+    assert result.recall == 0.5
+    assert result.recall_supported_types == 1.0
+
+
+def test_recall_supported_types_none_when_no_supported_gold() -> None:
+    upi_gold = Detection(identifier_type=IdentifierType.UPI, start=0, end=3)
+    samples = [_sample("upi someone@okaxis", [upi_gold])]
+    detector = _FixedDetector([], supported=frozenset({IdentifierType.PAN}))
+    result = score(detector, samples)
+    assert result.recall_supported_types is None
 
 
 def test_score_computes_by_language_and_recall() -> None:

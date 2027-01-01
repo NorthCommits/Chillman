@@ -35,6 +35,7 @@ _PLACEHOLDER_RE = re.compile(r"\{([A-Z_]+)(?::[a-z0-9]+)?\}")
 
 class RedTeamRunResult(NamedTuple):
     written: int
+    caught: int
     skipped: int
 
 
@@ -67,26 +68,34 @@ def _valid_suggestion(suggestion: RedTeamSuggestion) -> bool:
     return True
 
 
+class _BuildOutcome(NamedTuple):
+    sample: Sample | None
+    caught: bool
+
+
 def _build_miss_sample(
     suggestion: RedTeamSuggestion,
     detector: RuleDetector,
     rng: random.Random,
     sample_id: str,
-) -> Sample | None:
+) -> _BuildOutcome:
     text, spans = fill(suggestion.text, suggestion.language, rng)
     if not spans:
-        return None
+        return _BuildOutcome(None, False)
     found = detector.detect(text)
     missed_any = any(not is_caught(gold, found, match_type=True) for gold in spans)
     if not missed_any:
-        return None
-    return Sample(
-        id=sample_id,
-        split=Split.REDTEAM,
-        language=suggestion.language,
-        text=text,
-        spans=spans,
-        tags=["redteam", suggestion.identifier_type.value],
+        return _BuildOutcome(None, True)
+    return _BuildOutcome(
+        Sample(
+            id=sample_id,
+            split=Split.REDTEAM,
+            language=suggestion.language,
+            text=text,
+            spans=spans,
+            tags=["redteam", suggestion.identifier_type.value],
+        ),
+        False,
     )
 
 
@@ -103,6 +112,7 @@ def run_redteam(
     rng = random.Random(seed)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     written = 0
+    caught = 0
     skipped = 0
     last_call: float | None = None
 
@@ -134,16 +144,19 @@ def run_redteam(
                 skipped += 1
                 continue
 
-            sample = _build_miss_sample(
+            outcome = _build_miss_sample(
                 suggestion=suggestion,
                 detector=detector,
                 rng=rng,
                 sample_id=f"r-{written + 1:03d}",
             )
-            if sample is None:
-                skipped += 1
+            if outcome.sample is None:
+                if outcome.caught:
+                    caught += 1
+                else:
+                    skipped += 1
                 continue
-            handle.write(sample.model_dump_json() + "\n")
+            handle.write(outcome.sample.model_dump_json() + "\n")
             handle.flush()
             written += 1
-    return RedTeamRunResult(written=written, skipped=skipped)
+    return RedTeamRunResult(written=written, caught=caught, skipped=skipped)

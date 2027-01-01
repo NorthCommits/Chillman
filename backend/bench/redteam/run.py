@@ -28,7 +28,10 @@ def main(argv: list[str] | None = None) -> int:
         output_path=args.output,
         seed=args.seed,
     )
-    print(f"redteam: written={result.written} skipped={result.skipped}")
+    print(
+        f"redteam: written={result.written} "
+        f"caught={result.caught} skipped={result.skipped}"
+    )
     return 0
 
 

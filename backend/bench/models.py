@@ -66,6 +66,7 @@ class DetectorResult(BaseModel):
     by_language: list[LanguageScore]
     recall: float | None
     recall_any_type: float | None
+    recall_supported_types: float | None
     precision: float | None
     false_alarms: int
     clean_messages_flagged: int

@@ -342,7 +342,35 @@ def test_suggestion_with_extra_placeholder_is_skipped(tmp_path: Path) -> None:
     assert result.skipped == 2
 
 
-def test_run_prints_written_and_skipped_counts(tmp_path: Path, capsys, monkeypatch) -> None:
+def test_caught_by_detector_is_counted_separately_from_skipped(tmp_path: Path) -> None:
+    counter = [0]
+    caught_by_rule = _tool_call(
+        "My PAN is {PAN}.", Language.EN, IdentifierType.PAN, "{PAN}"
+    )
+
+    def fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        counter[0] += 1
+        if counter[0] == 2:
+            raise UnexpectedModelBehavior("bad output")
+        return caught_by_rule
+
+    agent = _build_agent(fn)
+    result = run_redteam(
+        agent=agent,
+        detector=RuleDetector(),
+        budget=3,
+        output_path=tmp_path / "redteam.jsonl",
+        seed=1,
+        clock=lambda: 0.0,
+        sleep=lambda _x: None,
+    )
+    assert counter[0] == 3
+    assert result.written == 0
+    assert result.caught == 2
+    assert result.skipped == 1
+
+
+def test_run_prints_written_caught_and_skipped_counts(tmp_path: Path, capsys, monkeypatch) -> None:
     from bench.redteam import harness as harness_module
     from bench.redteam import run as run_module
 
@@ -376,4 +404,5 @@ def test_run_prints_written_and_skipped_counts(tmp_path: Path, capsys, monkeypat
     assert exit_code == 0
     captured = capsys.readouterr()
     assert "written" in captured.out.lower()
+    assert "caught" in captured.out.lower()
     assert "skipped" in captured.out.lower()
