@@ -14,11 +14,11 @@ _PHONE = re.compile(
 )
 _PAN = re.compile(r"\b[A-Za-z]{5}[0-9]{4}[A-Za-z]\b")
 _IFSC = re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b")
-_EMAIL_OR_UPI = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+")
+_EMAIL_OR_UPI = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z][A-Za-z0-9.-]*")
 _BANK_ACCOUNT = re.compile(r"\b\d{9,18}\b")
 
 _AADHAAR_CONTEXT = re.compile(r"aadhaar|आधार", re.IGNORECASE)
-_BANK_CONTEXT_WORDS = ("account", "a/c", "khata", "खाता")
+_BANK_CONTEXT_WORDS = ("account", "a/c", "khata", "खाता", "खाते", "खातों")
 _AADHAAR_WINDOW = 20
 _BANK_WINDOW = 40
 _EMAIL_TRAILING_STRIP = ".,;!?)]\"'"
@@ -86,9 +86,16 @@ class RuleDetector:
         for match in _AADHAAR.finditer(text):
             if self._borders_digit(text, match.start(), match.end()):
                 continue
-            if is_valid_aadhaar(match.group()) or self._has_aadhaar_context(
-                text, match.start(), match.end()
-            ):
+            has_context = self._has_aadhaar_context(text, match.start(), match.end())
+            if has_context:
+                candidates.append(
+                    _Candidate(IdentifierType.AADHAAR, match.start(), match.end())
+                )
+                continue
+            digits_only = "".join(ch for ch in match.group() if ch.isdecimal())
+            if len(set(digits_only)) == 1:
+                continue
+            if is_valid_aadhaar(match.group()):
                 candidates.append(
                     _Candidate(IdentifierType.AADHAAR, match.start(), match.end())
                 )

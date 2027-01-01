@@ -115,3 +115,45 @@ def test_aadhaar_verhoeff_without_context_word(text, expected_value):
 def test_phone_rejects_after_side_digit_run():
     for detection in RuleDetector().detect("call 987654321012345"):
         assert detection.identifier_type != "PHONE"
+
+
+@pytest.mark.parametrize("text", [
+    "खाते 123456789012345",
+    "खातों 123456789012345",
+    "खाते में 123456789012345 जमा करो",
+])
+def test_bank_account_devanagari_inflected_context(text):
+    detections = RuleDetector().detect(text)
+    bank_hits = [d for d in detections if d.identifier_type == "BANK_ACCOUNT"]
+    assert len(bank_hits) == 1
+    assert text[bank_hits[0].start:bank_hits[0].end] == "123456789012345"
+
+
+def test_upi_requires_letter_after_at():
+    assert RuleDetector().detect("cost@2026Q4 budget review") == []
+
+
+def test_upi_letter_start_still_detected():
+    [detection] = RuleDetector().detect("pay ravi.test@okaxis")
+    assert detection.identifier_type == "UPI"
+
+
+@pytest.mark.parametrize("text", [
+    "my id is 000000000000 ok",
+    "my id is 111111111111 ok",
+    "ref 999999999999 only",
+])
+def test_twelve_identical_digits_without_aadhaar_word_is_not_aadhaar(text):
+    for detection in RuleDetector().detect(text):
+        assert detection.identifier_type != "AADHAAR"
+
+
+def test_twelve_identical_digits_with_aadhaar_word_is_aadhaar():
+    [detection] = RuleDetector().detect("aadhaar 000000000000")
+    assert detection.identifier_type == "AADHAAR"
+    assert detection.end - detection.start == 12
+
+
+def test_twelve_identical_devanagari_digits_without_word_is_not_aadhaar():
+    for detection in RuleDetector().detect("ref ०००००००००००० only"):
+        assert detection.identifier_type != "AADHAAR"
