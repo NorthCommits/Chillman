@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2027-01-01T13:08:14.297Z",
+        "reason": "Agent: chosen after a full Fontpool pass as the one face to beat; design approved in docs/frontend-design.md section 2.2, merged in PR #26"
+      }
+    ]
+  }
+}
