@@ -199,7 +199,12 @@ describe("Playground", () => {
     await user.type(screen.getByRole("textbox"), "something else");
     resolveRun(okResponse(MODEL_REPLY));
 
-    expect(await screen.findByText("ABCPE1234F")).toBeInTheDocument();
+    const chipRaw = await screen.findByText(
+      (_, node) =>
+        node?.classList.contains("field-token-raw") === true &&
+        node.textContent === "ABCPE1234F",
+    );
+    expect(chipRaw).toBeInTheDocument();
   });
 
   it("429 response opens the throttled state with a 30-second cooldown", async () => {

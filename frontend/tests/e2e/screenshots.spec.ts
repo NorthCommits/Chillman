@@ -13,6 +13,7 @@ const ROUTES: ReadonlyArray<{ slug: string; url: string }> = [
 
 const BREAKPOINTS = [
   { label: "1440", width: 1440, height: 900 },
+  { label: "768", width: 768, height: 1024 },
   { label: "390", width: 390, height: 844 },
 ] as const;
 
