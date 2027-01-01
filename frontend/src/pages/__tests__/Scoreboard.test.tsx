@@ -1,14 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
-// @ts-expect-error node builtin; web tsconfig omits @types/node
 import fs from "node:fs";
-// @ts-expect-error node builtin; web tsconfig omits @types/node
 import path from "node:path";
 import Scoreboard from "../Scoreboard";
 import fixture from "../../results.example.json";
 import type { BenchmarkResults } from "../../results";
-
-declare const __dirname: string;
 
 const RESULTS: BenchmarkResults = fixture as BenchmarkResults;
 
