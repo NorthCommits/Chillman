@@ -184,7 +184,7 @@ describe("Scoreboard", () => {
 });
 
 describe("example fixture is not shipped as /results.json", () => {
-  it("web/public/results.json, if present, is not the example fixture", () => {
+  it("frontend/public/results.json, if present, is not the example fixture", () => {
     const publicPath = path.join(__dirname, "../../../public/results.json");
     if (!fs.existsSync(publicPath)) return;
     const publicBytes = fs.readFileSync(publicPath);

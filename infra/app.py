@@ -8,7 +8,7 @@ from stacks.web_stack import ChilmanWebStack
 
 INFRA_DIR = Path(__file__).resolve().parent
 BUILD_DIR = INFRA_DIR.parent / "backend" / "build" / "lambda"
-WEB_DIST_DIR = INFRA_DIR.parent / "web" / "dist"
+WEB_DIST_DIR = INFRA_DIR.parent / "frontend" / "dist"
 
 STACK_REGION = "ap-south-1"
 DEFAULT_PROVIDER = "openai_compatible"

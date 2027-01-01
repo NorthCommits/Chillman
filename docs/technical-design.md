@@ -78,7 +78,7 @@ backend/
   bench/             detector adapters, scoring, red-team agent
   tests/
 infra/               CDK stacks
-web/                 landing, docs, console, playground
+frontend/            landing, docs, console, playground
 ```
 
 **API**
