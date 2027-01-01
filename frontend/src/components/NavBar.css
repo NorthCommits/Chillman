@@ -54,3 +54,9 @@
   color: var(--c-ink);
   border-bottom-color: var(--c-ink);
 }
+
+@media (max-width: 480px) {
+  .navbar-link--hide-on-narrow {
+    display: none;
+  }
+}

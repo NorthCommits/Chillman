@@ -23,6 +23,16 @@ describe("NavBar", () => {
     expect(scoreboard).toHaveAttribute("href", "/scoreboard");
   });
 
+  it("renders GitHub as an external link, marked to hide below the 390 breakpoint", () => {
+    render(<NavBar pathname="/" />);
+    const github = screen.getByRole("link", { name: /^github$/i });
+    expect(github).toHaveAttribute("href", "https://github.com/NorthCommits/Chillman");
+    expect(github.getAttribute("rel") ?? "").toMatch(/noopener/);
+    expect(github.getAttribute("rel") ?? "").toMatch(/noreferrer/);
+    expect(github).toHaveAttribute("target", "_blank");
+    expect(github.className).toMatch(/narrow-hidden|hide-on-narrow|hide-narrow/);
+  });
+
   it("marks the Playground link as the current page on /", () => {
     render(<NavBar pathname="/" />);
     expect(screen.getByRole("link", { name: "Playground", current: "page" })).toBeInTheDocument();

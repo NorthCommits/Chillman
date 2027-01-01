@@ -312,7 +312,7 @@ Every width honours the measure. 1440 runs with the 190-px left gutter; 768 coll
 
 **768.** Nav stacks to one row; "GitHub" keeps its place, "Scoreboard" drops to the right. H1 at 48 px. Field is 720 px wide, margins 32 px. Dark band matches.
 
-**390.** Nav is the wordmark on the left and the visible text link `Menu` on the right (sentence case, Fraunces 500), not a hamburger glyph. Tapping `Menu` opens a full-width panel with the same three nav links. H1 at 36 px, measure 340 px. Field becomes 350 px. Notice sits above the field. Dark band stacks the three states vertically; each state keeps the same composition, just compressed. Reply card follows the band.
+**390.** Nav is the wordmark on the left and only the two in-app links, `Playground` and `Scoreboard`, on the right (sentence case, Fraunces 500). `GitHub` shows at wider widths; it is already in the footer, so it is not duplicated here and there is no Menu panel. H1 at 36 px, measure 340 px. Field becomes 350 px. Notice sits above the field. Dark band stacks the three states vertically; each state keeps the same composition, just compressed. Reply card follows the band.
 
 **Copy.**
 

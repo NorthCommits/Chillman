@@ -1,0 +1,261 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Field, {
+  INSIDE_FIELD_NOTICE,
+  MAX_TEXT_LENGTH,
+} from "../Field";
+import type { FieldProps } from "../Field";
+import type { PlaygroundResponse } from "../../api";
+
+const EXAMPLES = [
+  { label: "English PAN", text: "My PAN is ABCPE1234F" },
+  { label: "Hindi phone", text: "मेरा फोन 9876543210 है" },
+] as const;
+
+const SUCCESS_RESPONSE: PlaygroundResponse = {
+  masked_text: "My PAN is <PAN_1>",
+  detections: [
+    { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
+  ],
+  reply_masked: "I noticed <PAN_1>.",
+  reply_restored: "I noticed ABCPE1234F.",
+  model_error: null,
+};
+
+const NO_HITS_RESPONSE: PlaygroundResponse = {
+  masked_text: "Hello world",
+  detections: [],
+  reply_masked: "Hi.",
+  reply_restored: "Hi.",
+  model_error: null,
+};
+
+const MODEL_OFF_RESPONSE: PlaygroundResponse = {
+  masked_text: "My PAN is <PAN_1>",
+  detections: [
+    { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
+  ],
+  reply_masked: null,
+  reply_restored: null,
+  model_error: null,
+};
+
+const MODEL_ERROR_RESPONSE: PlaygroundResponse = {
+  masked_text: "My PAN is <PAN_1>",
+  detections: [
+    { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
+  ],
+  reply_masked: null,
+  reply_restored: null,
+  model_error: "model_error",
+};
+
+function baseProps(overrides: Partial<FieldProps> = {}): FieldProps {
+  return {
+    value: "",
+    onChange: vi.fn(),
+    examples: EXAMPLES,
+    onUseExample: vi.fn(),
+    useModel: false,
+    onToggleModel: vi.fn(),
+    onRun: vi.fn(),
+    state: { kind: "idle" },
+    ...overrides,
+  };
+}
+
+describe("Field", () => {
+  it("shows the inside-field notice exactly as written in section 4.1", () => {
+    render(<Field {...baseProps()} />);
+    expect(screen.getByText(INSIDE_FIELD_NOTICE)).toBeInTheDocument();
+    expect(INSIDE_FIELD_NOTICE).toBe(
+      "Made-up data only. Our server receives the raw text, masks the detected identifiers and keeps the token mapping; only the masked text reaches a model in the United States. Identifiers it misses are sent as typed. Names and addresses are not masked.",
+    );
+  });
+
+  it("empty state: Run is disabled and the footer reads 'Nothing to detect yet'", () => {
+    render(<Field {...baseProps({ value: "" })} />);
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByText(/nothing to detect yet/i)).toBeInTheDocument();
+  });
+
+  it("typing: counts code points not UTF-16 units and the footer reads '0 detected'", () => {
+    render(<Field {...baseProps({ value: "PAN 👨‍👩‍👧 हिंदी" })} />);
+    const text = "PAN 👨‍👩‍👧 हिंदी";
+    const codePoints = Array.from(text).length;
+    expect(screen.getByTestId("field-charcount")).toHaveTextContent(
+      `${codePoints} / ${MAX_TEXT_LENGTH}`,
+    );
+    expect(screen.getByText(/^0 detected$/i)).toBeInTheDocument();
+  });
+
+  it("at the cap: counter takes the stamp class and rejects extra input via maxLength", () => {
+    const value = "a".repeat(MAX_TEXT_LENGTH);
+    render(<Field {...baseProps({ value })} />);
+    const counter = screen.getByTestId("field-charcount");
+    expect(counter).toHaveTextContent(`${MAX_TEXT_LENGTH} / ${MAX_TEXT_LENGTH}`);
+    expect(counter.className).toMatch(/at-cap/);
+    const textarea = screen.getByRole("textbox");
+    expect(textarea).toHaveAttribute("maxLength", String(MAX_TEXT_LENGTH));
+  });
+
+  it("prefilled: clicking an example button calls onUseExample with that example", async () => {
+    const onUseExample = vi.fn();
+    render(<Field {...baseProps({ onUseExample })} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: EXAMPLES[0].label }));
+    expect(onUseExample).toHaveBeenCalledWith(EXAMPLES[0]);
+  });
+
+  it("toggling the model checkbox calls onToggleModel", async () => {
+    const onToggleModel = vi.fn();
+    render(<Field {...baseProps({ value: "hello", onToggleModel })} />);
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: /ask the model/i }));
+    expect(onToggleModel).toHaveBeenCalledWith(true);
+  });
+
+  it("pressing Run calls onRun", async () => {
+    const onRun = vi.fn();
+    render(<Field {...baseProps({ value: "hello", onRun })} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /^run$/i }));
+    expect(onRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("loading: Run is disabled and the footer reads 'Masking...'", () => {
+    render(<Field {...baseProps({ value: "hello", state: { kind: "loading" } })} />);
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByText(/masking/i)).toBeInTheDocument();
+  });
+
+  it("success: detection footer lists the count, types and offsets; token chip renders", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: { kind: "success", response: SUCCESS_RESPONSE },
+        })}
+      />,
+    );
+    expect(screen.getByText(/1 detected/i)).toBeInTheDocument();
+    const detectionList = screen.getByText(/1 detected/i).parentElement!;
+    expect(detectionList).toHaveTextContent("PAN");
+    expect(detectionList).toHaveTextContent("10-20");
+    expect(screen.getByText("<PAN_1>")).toBeInTheDocument();
+    expect(screen.getByText("I noticed ABCPE1234F.")).toBeInTheDocument();
+  });
+
+  it("no identifiers found: footer names the fact and reply renders without a masking trace", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "Hello world",
+          state: { kind: "no_identifiers", response: NO_HITS_RESPONSE },
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /0 detected\. The message was passed to the model unchanged/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/<[A-Z_]+_\d+>/)).not.toBeInTheDocument();
+  });
+
+  it("model off: shows masked text card with the 'Model is off' note", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: { kind: "model_off", response: MODEL_OFF_RESPONSE },
+        })}
+      />,
+    );
+    expect(screen.getByText("My PAN is <PAN_1>")).toBeInTheDocument();
+    expect(
+      screen.getByText(/model is off in this environment. masking still ran/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeEnabled();
+  });
+
+  it("model error (model_timeout): banner reads 'The model took too long to reply'", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "model_error",
+            response: MODEL_ERROR_RESPONSE,
+            reason: "model_timeout",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The model took too long to reply.",
+    );
+    expect(screen.getByText("My PAN is <PAN_1>")).toBeInTheDocument();
+  });
+
+  it("model error (model_error): banner reads 'The model could not reply'", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "model_error",
+            response: MODEL_ERROR_RESPONSE,
+            reason: "model_error",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The model could not reply.",
+    );
+  });
+
+  it("throttled (429): banner and Run disabled; cooldown counter renders", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "hello",
+          state: { kind: "throttled", cooldownSeconds: 30 },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many runs in a short time. Wait a moment, then try again.",
+    );
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.getByTestId("field-cooldown")).toHaveTextContent("30");
+  });
+
+  it("request failed: banner and input preserved", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: { kind: "request_failed" },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The request did not reach the server. Check the network and try again.",
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("My PAN is ABCPE1234F");
+  });
+
+  it("offline: banner uses 'offline' in place of 'network'", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "hello",
+          state: { kind: "offline" },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The request did not reach the server. Check the offline and try again.",
+    );
+  });
+});

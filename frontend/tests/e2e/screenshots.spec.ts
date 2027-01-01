@@ -34,3 +34,32 @@ for (const route of ROUTES) {
     });
   }
 }
+
+for (const breakpoint of BREAKPOINTS) {
+  test(`screenshot home after Run at ${breakpoint.label}`, async ({ page }) => {
+    await page.route("**/v1/playground/run", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          masked_text: "My PAN is <PAN_1>",
+          detections: [
+            { identifier_type: "PAN", start: 10, end: 20, token: "<PAN_1>" },
+          ],
+          reply_masked: null,
+          reply_restored: null,
+          model_error: null,
+        }),
+      });
+    });
+    await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole("button", { name: /^run$/i }).click();
+    await page.getByText("My PAN is <PAN_1>").waitFor();
+    await page.screenshot({
+      path: resolve(OUT_DIR, `home-after-run-${breakpoint.label}.png`),
+      fullPage: true,
+    });
+  });
+}
