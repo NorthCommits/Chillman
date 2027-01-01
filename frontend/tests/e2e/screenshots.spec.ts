@@ -1,0 +1,36 @@
+import { test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = resolve(HERE, "..", "..", "test-results", "screenshots");
+
+const ROUTES: ReadonlyArray<{ slug: string; url: string }> = [
+  { slug: "home", url: "/" },
+  { slug: "scoreboard", url: "/scoreboard" },
+];
+
+const BREAKPOINTS = [
+  { label: "1440", width: 1440, height: 900 },
+  { label: "390", width: 390, height: 844 },
+] as const;
+
+test.beforeAll(() => {
+  mkdirSync(OUT_DIR, { recursive: true });
+});
+
+for (const route of ROUTES) {
+  for (const breakpoint of BREAKPOINTS) {
+    test(`screenshot ${route.slug} at ${breakpoint.label}`, async ({ page }) => {
+      await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
+      await page.goto(route.url);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({
+        path: resolve(OUT_DIR, `${route.slug}-${breakpoint.label}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}

@@ -27,11 +27,11 @@ describe("index.html document basics", () => {
 });
 
 describe("main.tsx entry", () => {
-  it("imports the tokens stylesheet as the first import", () => {
-    expect(MAIN_TSX).toMatch(/^import\s+["']\.\/styles\/tokens\.css["'];?/m);
+  it("imports the tokens stylesheet first and the base stylesheet right after", () => {
     const importLines = MAIN_TSX
       .split(/\r?\n/)
       .filter((line) => line.trim().startsWith("import"));
     expect(importLines[0]).toMatch(/\.\/styles\/tokens\.css/);
+    expect(importLines[1]).toMatch(/\.\/styles\/base\.css/);
   });
 });
