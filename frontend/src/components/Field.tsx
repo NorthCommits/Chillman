@@ -1,5 +1,7 @@
 import type { ChangeEvent } from "react";
+import { useState } from "react";
 import type { PlaygroundDetection, PlaygroundResponse } from "../api";
+import IdentifierHighlight from "./IdentifierHighlight";
 import "./Field.css";
 
 export const MAX_TEXT_LENGTH = 1000;
@@ -143,11 +145,18 @@ export default function Field(props: FieldProps) {
     state,
   } = props;
 
+  const [overlayScroll, setOverlayScroll] = useState({ top: 0, left: 0 });
+  const [activeDetection, setActiveDetection] = useState<number | null>(null);
+
   const count = codePointLength(value);
   const atCap = count >= MAX_TEXT_LENGTH;
   const banner = bannerFor(state);
   const maskedResponse = maskedSurfaceResponse(state);
   const submittedText = submittedTextFor(state, value);
+  const overlayActive =
+    maskedResponse !== null &&
+    maskedResponse.detections.length > 0 &&
+    value === submittedText;
   const showNoIdReply =
     state.kind === "no_identifiers" &&
     state.useModel &&
@@ -181,15 +190,32 @@ export default function Field(props: FieldProps) {
 
         <p className="field-notice">{INSIDE_FIELD_NOTICE}</p>
 
-        <textarea
-          id="field-textarea"
-          className="field-textarea"
-          value={value}
-          onChange={handleTextareaChange}
-          maxLength={MAX_TEXT_LENGTH}
-          rows={5}
-          spellCheck={false}
-        />
+        <div className="field-textarea-wrap">
+          {overlayActive && maskedResponse ? (
+            <IdentifierHighlight
+              text={submittedText}
+              detections={maskedResponse.detections}
+              scrollTop={overlayScroll.top}
+              scrollLeft={overlayScroll.left}
+              activeIndex={activeDetection}
+            />
+          ) : null}
+          <textarea
+            id="field-textarea"
+            className="field-textarea"
+            value={value}
+            onChange={handleTextareaChange}
+            onScroll={(event) =>
+              setOverlayScroll({
+                top: event.currentTarget.scrollTop,
+                left: event.currentTarget.scrollLeft,
+              })
+            }
+            maxLength={MAX_TEXT_LENGTH}
+            rows={5}
+            spellCheck={false}
+          />
+        </div>
 
         <div className="field-footer" role="status" aria-live="polite">
           <div className="field-footer-detections-row">
@@ -271,11 +297,15 @@ export default function Field(props: FieldProps) {
           ) : null}
           {maskedResponse.detections.length > 0 ? (
             <ul className="field-tokens" aria-label="Detected identifiers">
-              {maskedResponse.detections.map((detection) => (
+              {maskedResponse.detections.map((detection, index) => (
                 <TokenChip
                   key={`${detection.start}-${detection.end}`}
                   detection={detection}
                   source={submittedText}
+                  index={index}
+                  isActive={activeDetection === index}
+                  onActivate={() => setActiveDetection(index)}
+                  onDeactivate={() => setActiveDetection(null)}
                 />
               ))}
             </ul>
@@ -298,17 +328,52 @@ export default function Field(props: FieldProps) {
 interface TokenChipProps {
   detection: PlaygroundDetection;
   source: string;
+  index: number;
+  isActive: boolean;
+  onActivate: () => void;
+  onDeactivate: () => void;
 }
 
-function TokenChip({ detection, source }: TokenChipProps) {
+function TokenChip({
+  detection,
+  source,
+  index,
+  isActive,
+  onActivate,
+  onDeactivate,
+}: TokenChipProps) {
   const raw = Array.from(source).slice(detection.start, detection.end).join("");
+  async function onCopy() {
+    if (!navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(detection.token);
+    } catch {
+      return;
+    }
+  }
   return (
-    <li className="field-token">
+    <li
+      className={`field-token${isActive ? " field-token--active" : ""}`}
+      data-token-index={index}
+      onMouseEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onFocus={onActivate}
+      onBlur={onDeactivate}
+      tabIndex={0}
+    >
       <span className="field-token-offsets">
         {detection.start}-{detection.end}
       </span>
       <span className="field-token-raw">{raw}</span>
       <span className="field-token-mono">{detection.token}</span>
+      <button
+        type="button"
+        className="field-token-copy"
+        aria-label={`Copy token ${detection.token}`}
+        onClick={onCopy}
+      >
+        Copy token
+      </button>
     </li>
   );
 }
