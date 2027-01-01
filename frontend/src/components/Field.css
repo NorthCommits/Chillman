@@ -78,6 +78,7 @@
   word-break: normal;
   tab-size: 4;
   z-index: 1;
+  scrollbar-gutter: stable;
 }
 
 .field-textarea:focus {

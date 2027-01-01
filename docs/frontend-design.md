@@ -224,7 +224,7 @@ Inline `<mark>` used both inside the textarea overlay and inside the dark-band s
 Light context: background `--c-highlight`, text `--c-ink`, 2-px horizontal padding, no radius.
 Dark context: background `--c-band`, text `--c-band-ink`, 6-px horizontal padding, 10-px top and 8-px bottom padding so the two slat strips fit inside the box above and below the glyphs.
 
-States: default, hover/focus (the matching `TokenChip` gains the same `--c-highlight`), passing (the top and bottom strips fade in inside the box — see §5; nothing overlaps the glyphs or leaves the box), masked (background switches to `--c-slat`, text to `--c-band`, content replaced by the token).
+States: default, active (hovering or focusing the matching `TokenChip` paints this mark in `--c-slat`; the mark itself has no pointer target, since it sits under the textarea), passing (the top and bottom strips fade in inside the box — see §5; nothing overlaps the glyphs or leaves the box), masked (background switches to `--c-slat`, text to `--c-band`, content replaced by the token).
 
 ### 3.5 `TokenChip`
 

@@ -14,9 +14,20 @@
   word-break: normal;
   color: transparent;
   background: transparent;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   pointer-events: none;
   tab-size: 4;
+}
+
+.identifier-highlight::-webkit-scrollbar {
+  width: 15px;
+  background: transparent;
+}
+
+.identifier-highlight::-webkit-scrollbar-thumb {
+  background: transparent;
 }
 
 .identifier-mark {
