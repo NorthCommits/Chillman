@@ -99,7 +99,7 @@ Authenticated routes share one per-key, per-minute quota, so admin routes cannot
 | 401 | Bad or missing API key |
 | 403 | No consent for this user and purpose |
 | 422 | Bad request. The body never echoes the input |
-| 429 | Per-key rate limit |
+| 429 | Per-key rate limit, or per-IP playground limit |
 | 502 | Model error, empty model output, or restore failure |
 | 503 | Detection, vault, archive or consent failure. Nothing was sent to the model |
 | 504 | Model timeout |
@@ -234,7 +234,7 @@ npm test           # Vitest
 npm run build      # static bundle in frontend/dist
 ```
 
-`npm run dev` proxies `/v1` to `http://localhost:8000`, so the backend from the previous section serves the playground directly. The playground calls `POST /v1/playground/run`, caps the text area at 1000 characters, and persists nothing. The UI has no styling applied yet.
+`npm run dev` proxies `/v1` to `http://localhost:8000`, so the backend from the previous section serves the playground directly. The playground calls `POST /v1/playground/run`, caps the text area at 1000 characters, and persists nothing. The endpoint has its own abuse protection: five requests per minute and thirty per day per source IP, and a shared three-hundred model calls per day across all visitors. The UI has no styling applied yet.
 
 ## Tests
 

@@ -12,6 +12,7 @@ from app.api.schemas import (
     RequestContext,
 )
 from app.apps.keys import KeyRecord, KeyStore
+from app.apps.playground_throttle import PlaygroundThrottleStore, hash_ip
 from app.archive.writer import ArchiveWriter
 from app.audit.events import EventStore
 from app.consent.store import ConsentStore
@@ -75,6 +76,49 @@ def get_event_store(
     session: boto3.Session = Depends(get_aws_session),
 ) -> EventStore:
     return EventStore(session=session, table_name=settings.chilman_main_table)
+
+
+def get_playground_throttle_store(
+    settings: Settings = Depends(get_settings),
+    session: boto3.Session = Depends(get_aws_session),
+) -> PlaygroundThrottleStore:
+    return PlaygroundThrottleStore(
+        session=session,
+        table_name=settings.chilman_main_table,
+        per_minute_limit=settings.chilman_playground_ip_limit_per_minute,
+        per_day_limit=settings.chilman_playground_ip_limit_per_day,
+        model_per_day_limit=settings.chilman_playground_model_limit_per_day,
+    )
+
+
+def _extract_source_ip(request: Request) -> str:
+    event = request.scope.get("aws.event")
+    if isinstance(event, dict):
+        context = event.get("requestContext")
+        if isinstance(context, dict):
+            http_context = context.get("http")
+            if isinstance(http_context, dict):
+                source = http_context.get("sourceIp")
+                if isinstance(source, str) and source:
+                    return source
+            identity = context.get("identity")
+            if isinstance(identity, dict):
+                source = identity.get("sourceIp")
+                if isinstance(source, str) and source:
+                    return source
+    client = request.scope.get("client")
+    if isinstance(client, (tuple, list)) and client:
+        host = client[0]
+        if isinstance(host, str) and host:
+            return host
+    return "unknown"
+
+
+def get_source_ip_hash(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> str:
+    return hash_ip(settings.chilman_hash_secret, _extract_source_ip(request))
 
 
 def get_model_client(

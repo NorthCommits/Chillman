@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     chilman_llm_base_url: str | None = None
     chilman_llm_api_key: SecretStr | None = None
     chilman_llm_api_key_parameter: str | None = None
+    chilman_playground_ip_limit_per_minute: int = 5
+    chilman_playground_ip_limit_per_day: int = 30
+    chilman_playground_model_limit_per_day: int = 300
 
     @model_validator(mode="after")
     def _check_openai_compatible_configured(self) -> "Settings":

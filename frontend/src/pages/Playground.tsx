@@ -107,7 +107,13 @@ export default function Playground() {
     }
     if (response.model_error) {
       const reason =
-        response.model_error === "model_timeout" ? "model_timeout" : "model_error";
+        response.model_error === "model_timeout"
+          ? "model_timeout"
+          : response.model_error === "model_limit"
+            ? "model_limit"
+            : response.model_error === "throttle_failed"
+              ? "throttle_failed"
+              : "model_error";
       setFieldState({ kind: "model_error", response, submittedText, reason });
       return;
     }

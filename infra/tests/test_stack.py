@@ -411,3 +411,20 @@ def test_openai_provider_lambda_env_names_llm_fields(openai_template: Template) 
     )
 
 
+
+
+def test_lambda_env_names_playground_throttle_defaults(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {
+            "Environment": {
+                "Variables": Match.object_like(
+                    {
+                        "CHILMAN_PLAYGROUND_IP_LIMIT_PER_MINUTE": "5",
+                        "CHILMAN_PLAYGROUND_IP_LIMIT_PER_DAY": "30",
+                        "CHILMAN_PLAYGROUND_MODEL_LIMIT_PER_DAY": "300",
+                    }
+                )
+            }
+        },
+    )

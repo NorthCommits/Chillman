@@ -4,11 +4,20 @@ from dataclasses import dataclass, field
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_model_client
+from app.api.dependencies import get_model_client, get_playground_throttle_store
 from app.core.errors import ModelFailedError, ModelTimeoutError
 from app.core.settings import get_settings
 from app.llm.client import ChatMessage, ModelReply
 from app.main import create_app
+
+
+@dataclass
+class _PermissiveThrottleStore:
+    def consume_ip(self, ip_hash: str) -> bool:
+        return True
+
+    def consume_model_call(self) -> bool:
+        return True
 
 
 PAN_TEXT = "My PAN is ABCPE1234F"
@@ -44,6 +53,9 @@ def playground_client(settings, fake_playground_model) -> TestClient:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_model_client] = lambda: fake_playground_model
+    app.dependency_overrides[get_playground_throttle_store] = (
+        lambda: _PermissiveThrottleStore()
+    )
     return TestClient(app)
 
 
@@ -183,6 +195,9 @@ def test_no_aws_clients_are_touched(
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_model_client] = lambda: fake_playground_model
+    app.dependency_overrides[get_playground_throttle_store] = (
+        lambda: _PermissiveThrottleStore()
+    )
     client = TestClient(app)
 
     response = client.post(

@@ -17,6 +17,9 @@ API_THROTTLE_BURST = 100
 PLAYGROUND_ROUTE_KEY = "POST /v1/playground/run"
 PLAYGROUND_THROTTLE_RATE_PER_SECOND = 2
 PLAYGROUND_THROTTLE_BURST = 5
+PLAYGROUND_IP_LIMIT_PER_MINUTE = 5
+PLAYGROUND_IP_LIMIT_PER_DAY = 30
+PLAYGROUND_MODEL_LIMIT_PER_DAY = 300
 
 
 class ChilmanStack(Stack):
@@ -131,6 +134,15 @@ class ChilmanStack(Stack):
                 "CHILMAN_LLM_BASE_URL": llm_base_url or "",
                 "CHILMAN_LLM_API_KEY_PARAMETER": llm_api_key_parameter or "",
                 "CHILMAN_LOG_FILE": "",
+                "CHILMAN_PLAYGROUND_IP_LIMIT_PER_MINUTE": str(
+                    PLAYGROUND_IP_LIMIT_PER_MINUTE
+                ),
+                "CHILMAN_PLAYGROUND_IP_LIMIT_PER_DAY": str(
+                    PLAYGROUND_IP_LIMIT_PER_DAY
+                ),
+                "CHILMAN_PLAYGROUND_MODEL_LIMIT_PER_DAY": str(
+                    PLAYGROUND_MODEL_LIMIT_PER_DAY
+                ),
             },
         )
 
