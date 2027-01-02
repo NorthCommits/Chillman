@@ -22,6 +22,9 @@ These rules apply to all code in this repository.
 | `CHILMAN_ARCHIVE_BUCKET` | Filled after the first CDK deploy |
 | `CHILMAN_HASH_SECRET_PARAMETER` | SSM SecureString name on Lambda (for example `/chilman/hash_secret`); the handler reads it with `WithDecryption=True` and populates `CHILMAN_HASH_SECRET` before FastAPI starts. Empty locally. |
 | `CHILMAN_MODEL_REGION` | Optional. Region for the Bedrock client only; ignored by the openai-compatible provider. Defaults to `AWS_REGION`. When set to a non-India region such as `us-west-2`, masked prompts (user content with Indian identifiers tokenised, but names and addresses are not masked by the detector) leave India to reach the Bedrock model. Every other AWS client (DynamoDB, KMS, S3, SSM) stays on `AWS_REGION`. Note that the default provider (openai-compatible, pointed at Groq) already sends masked prompts to the US regardless of this setting. |
+| `CHILMAN_PLAYGROUND_IP_LIMIT_PER_MINUTE` | Per-IP request cap on the public playground endpoint, over one minute. Default `5`. Over the limit returns HTTP 429. |
+| `CHILMAN_PLAYGROUND_IP_LIMIT_PER_DAY` | Per-IP request cap on the public playground endpoint, over one UTC day. Default `30`. Over the limit returns HTTP 429. |
+| `CHILMAN_PLAYGROUND_MODEL_LIMIT_PER_DAY` | Global cap on playground model calls across all visitors, over one UTC day. Default `300`. Over the limit, masking still works and the response carries `model_error = "model_limit"`. |
 
 - Never commit `.env`. Keep `.env.example` with the same keys and no secret values.
 - No AWS access keys in `.env`. Use the CLI sign-in locally and IAM roles on AWS.

@@ -37,9 +37,9 @@ export type FieldState =
       kind: "model_error";
       response: PlaygroundResponse;
       submittedText: string;
-      reason: "model_timeout" | "model_error";
+      reason: "model_timeout" | "model_error" | "model_limit" | "throttle_failed";
     }
-  | { kind: "throttled"; cooldownSeconds: number }
+  | { kind: "throttled"; cooldownSeconds: number; reason: "rate_limited" | "daily_limit" }
   | { kind: "request_failed" }
   | { kind: "offline" };
 
@@ -54,9 +54,16 @@ export interface FieldProps {
   state: FieldState;
 }
 
-const MODEL_ERROR_COPY: Record<"model_timeout" | "model_error", string> = {
+const MODEL_ERROR_COPY: Record<
+  "model_timeout" | "model_error" | "model_limit" | "throttle_failed",
+  string
+> = {
   model_timeout: "The model took too long to reply.",
   model_error: "The model could not reply.",
+  model_limit:
+    "The demo's daily model budget is spent. Masking still works; come back tomorrow for a model reply.",
+  throttle_failed:
+    "We could not reach the rate-limit counter, so the model was not called. Your text was still masked.",
 };
 
 function codePointLength(value: string): number {
@@ -89,7 +96,9 @@ function runDisabled(state: FieldState, value: string): boolean {
 function bannerFor(state: FieldState): string | null {
   switch (state.kind) {
     case "throttled":
-      return "Too many runs in a short time. Wait a moment, then try again.";
+      return state.reason === "daily_limit"
+        ? "The demo's daily limit for this connection is used up. Come back tomorrow."
+        : "Too many runs in a short time. Wait a moment, then try again.";
     case "request_failed":
       return "The request did not reach the server. Check the network and try again.";
     case "offline":
@@ -98,9 +107,12 @@ function bannerFor(state: FieldState): string | null {
       return MODEL_ERROR_COPY[state.reason];
     case "no_identifiers":
       if (state.useModel && state.response.model_error) {
+        const raw = state.response.model_error;
         const reason =
-          state.response.model_error === "model_timeout"
-            ? "model_timeout"
+          raw === "model_timeout" ||
+          raw === "model_limit" ||
+          raw === "throttle_failed"
+            ? raw
             : "model_error";
         return MODEL_ERROR_COPY[reason];
       }
@@ -292,7 +304,7 @@ export default function Field(props: FieldProps) {
       {banner ? (
         <div className="field-banner" role="alert">
           {banner}
-          {state.kind === "throttled" ? (
+          {state.kind === "throttled" && state.reason === "rate_limited" ? (
             <span
               className="field-cooldown"
               data-testid="field-cooldown"

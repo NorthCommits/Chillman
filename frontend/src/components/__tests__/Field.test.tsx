@@ -289,12 +289,51 @@ describe("Field", () => {
     );
   });
 
-  it("throttled (429): banner and Run disabled; cooldown counter renders", () => {
+  it("model error (model_limit): banner explains the daily model budget", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "model_error",
+            response: { ...MODEL_ERROR_RESPONSE, model_error: "model_limit" },
+            submittedText: "My PAN is ABCPE1234F",
+            reason: "model_limit",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The demo's daily model budget is spent. Masking still works; come back tomorrow for a model reply.",
+    );
+    expect(screen.getByText("My PAN is <PAN_1>")).toBeInTheDocument();
+  });
+
+  it("model error (throttle_failed): banner explains the counter store failure", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "My PAN is ABCPE1234F",
+          state: {
+            kind: "model_error",
+            response: { ...MODEL_ERROR_RESPONSE, model_error: "throttle_failed" },
+            submittedText: "My PAN is ABCPE1234F",
+            reason: "throttle_failed",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We could not reach the rate-limit counter, so the model was not called. Your text was still masked.",
+    );
+  });
+
+  it("throttled (rate_limited): minute banner, Run disabled, cooldown counter renders", () => {
     render(
       <Field
         {...baseProps({
           value: "hello",
-          state: { kind: "throttled", cooldownSeconds: 30 },
+          state: { kind: "throttled", cooldownSeconds: 30, reason: "rate_limited" },
         })}
       />,
     );
@@ -303,6 +342,22 @@ describe("Field", () => {
     );
     expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
     expect(screen.getByTestId("field-cooldown")).toHaveTextContent("30");
+  });
+
+  it("throttled (daily_limit): day banner, Run disabled, no cooldown counter", () => {
+    render(
+      <Field
+        {...baseProps({
+          value: "hello",
+          state: { kind: "throttled", cooldownSeconds: 30, reason: "daily_limit" },
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The demo's daily limit for this connection is used up. Come back tomorrow.",
+    );
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.queryByTestId("field-cooldown")).toBeNull();
   });
 
   it("request failed: banner and input preserved", () => {

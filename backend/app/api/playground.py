@@ -2,16 +2,24 @@ import logging
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_model_client
+from app.api.dependencies import (
+    get_model_client,
+    get_playground_throttle_store,
+    get_source_ip_hash,
+)
 from app.api.playground_schemas import (
     PlaygroundDetection,
     PlaygroundRequest,
     PlaygroundResponse,
 )
-from app.core.errors import ModelTimeoutError
+from app.apps.playground_throttle import (
+    IpThrottleResult,
+    PlaygroundThrottleStore,
+    ThrottleStoreError,
+)
+from app.core.errors import ChilmanError, ModelTimeoutError
 from app.core.logging import LogFields, safe_log
 from app.detect.rules import RuleDetector
-from app.detect.types import IdentifierType
 from app.llm.client import ChatMessage, ModelClient
 from app.tokens.tokeniser import TokenSession, find_tokens, restore, tokenise
 
@@ -44,7 +52,20 @@ def _call_model(model: ModelClient, masked_text: str) -> tuple[str | None, str |
 def playground_run(
     body: PlaygroundRequest,
     model: ModelClient = Depends(get_model_client),
+    throttle: PlaygroundThrottleStore = Depends(get_playground_throttle_store),
+    source_ip_hash: str = Depends(get_source_ip_hash),
 ) -> PlaygroundResponse:
+    throttle_failed = False
+    try:
+        ip_result = throttle.consume_ip(source_ip_hash)
+    except ThrottleStoreError:
+        ip_result = IpThrottleResult.ALLOWED
+        throttle_failed = True
+    if ip_result == IpThrottleResult.MINUTE_EXCEEDED:
+        raise ChilmanError(status_code=429, reason="rate_limited")
+    if ip_result == IpThrottleResult.DAY_EXCEEDED:
+        raise ChilmanError(status_code=429, reason="daily_limit")
+
     detector = RuleDetector()
     raw_detections = detector.detect(body.text)
     reserved = find_tokens(body.text)
@@ -68,10 +89,21 @@ def playground_run(
     reply_restored: str | None = None
     model_error: str | None = None
     if body.use_model:
-        reply_masked, model_error = _call_model(model, masked_text)
-        if reply_masked is not None:
-            result = restore(reply_masked, session.new_mappings, reserved)
-            reply_restored = result.text
+        model_allowed = False
+        if not throttle_failed:
+            try:
+                model_allowed = throttle.consume_model_call()
+            except ThrottleStoreError:
+                throttle_failed = True
+        if throttle_failed:
+            model_error = "throttle_failed"
+        elif not model_allowed:
+            model_error = "model_limit"
+        else:
+            reply_masked, model_error = _call_model(model, masked_text)
+            if reply_masked is not None:
+                result = restore(reply_masked, session.new_mappings, reserved)
+                reply_restored = result.text
 
     safe_log(
         _logger,

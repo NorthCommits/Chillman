@@ -100,7 +100,7 @@ P0 is needed to ship; P1 follows.
 | R18 | Generative UI: an agent picks charts, tables and cards to answer questions (AG-UI) | P1 |
 | R19 | Experiment: the agent composes layouts from a fixed catalog (A2UI) | P2 |
 
-The playground accepts synthetic data only and says so on screen. It stores nothing a visitor types.
+The playground accepts synthetic data only and says so on screen. It stores nothing a visitor types. Abuse protection sits in front of it: per source IP, five requests a minute and thirty a day, with HTTP 429 over the limit; across all visitors, three hundred model calls a day, over which masking still works and the response signals `model_limit` so the UI can explain. Counters are keyed-hashed by IP, stored with a TTL, and updated atomically; existing API Gateway throttles stay in place.
 
 ## Console and generative UI
 
