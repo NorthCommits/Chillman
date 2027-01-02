@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.dependencies import get_model_client, get_playground_throttle_store
-from app.apps.playground_throttle import ThrottleStoreError
+from app.apps.playground_throttle import IpThrottleResult, ThrottleStoreError
 from app.core.settings import get_settings
 from app.llm.client import ChatMessage, ModelReply
 from app.main import create_app
@@ -24,21 +24,25 @@ class FakeModel:
 
 @dataclass
 class FakeThrottleStore:
-    ip_allow_remaining: int = 10**9
+    ip_minute_remaining: int = 10**9
+    ip_day_remaining: int = 10**9
     model_allow_remaining: int = 10**9
     ip_seen: list[str] = field(default_factory=list)
     model_calls: int = 0
     raise_on_ip: Exception | None = None
     raise_on_model: Exception | None = None
 
-    def consume_ip(self, ip_hash: str) -> bool:
+    def consume_ip(self, ip_hash: str) -> IpThrottleResult:
         if self.raise_on_ip is not None:
             raise self.raise_on_ip
         self.ip_seen.append(ip_hash)
-        if self.ip_allow_remaining <= 0:
-            return False
-        self.ip_allow_remaining -= 1
-        return True
+        if self.ip_minute_remaining <= 0:
+            return IpThrottleResult.MINUTE_EXCEEDED
+        self.ip_minute_remaining -= 1
+        if self.ip_day_remaining <= 0:
+            return IpThrottleResult.DAY_EXCEEDED
+        self.ip_day_remaining -= 1
+        return IpThrottleResult.ALLOWED
 
     def consume_model_call(self) -> bool:
         if self.raise_on_model is not None:
@@ -73,15 +77,28 @@ def _post(client: TestClient, **body) -> "TestClient.response":
     return client.post("/v1/playground/run", json={"text": PAN_TEXT, **body})
 
 
-def test_ip_limit_returns_429(client: TestClient, throttle: FakeThrottleStore) -> None:
-    throttle.ip_allow_remaining = 0
+def test_ip_minute_limit_returns_429_with_rate_limited(
+    client: TestClient, throttle: FakeThrottleStore
+) -> None:
+    throttle.ip_minute_remaining = 0
     response = _post(client)
     assert response.status_code == 429
     assert response.json()["reason"] == "rate_limited"
 
 
+def test_ip_day_limit_returns_429_with_daily_limit(
+    client: TestClient, throttle: FakeThrottleStore
+) -> None:
+    throttle.ip_minute_remaining = 5
+    throttle.ip_day_remaining = 0
+    response = _post(client)
+    assert response.status_code == 429
+    assert response.json()["reason"] == "daily_limit"
+
+
 def test_below_ip_limit_returns_200(client: TestClient, throttle: FakeThrottleStore) -> None:
-    throttle.ip_allow_remaining = 5
+    throttle.ip_minute_remaining = 5
+    throttle.ip_day_remaining = 5
     response = _post(client)
     assert response.status_code == 200
 
@@ -140,6 +157,8 @@ def test_throttle_store_failure_on_model_counter_also_skips_model(
     assert body["masked_text"] == "My PAN is <PAN_1>"
     assert body["model_error"] == "throttle_failed"
     assert fake_model.calls == []
+
+
 
 
 def test_client_supplied_ip_headers_are_ignored(

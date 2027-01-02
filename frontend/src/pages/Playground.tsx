@@ -41,6 +41,7 @@ export default function Playground() {
 
   useEffect(() => {
     if (fieldState.kind !== "throttled") return;
+    if (fieldState.reason === "daily_limit") return;
     if (fieldState.cooldownSeconds <= 0) {
       setFieldState({ kind: "idle" });
       return;
@@ -49,6 +50,7 @@ export default function Playground() {
       setFieldState({
         kind: "throttled",
         cooldownSeconds: fieldState.cooldownSeconds - 1,
+        reason: fieldState.reason,
       });
     }, 1000);
     return () => window.clearTimeout(timer);
@@ -83,7 +85,9 @@ export default function Playground() {
     if (result.kind === "throttled") {
       setFieldState({
         kind: "throttled",
-        cooldownSeconds: THROTTLED_COOLDOWN_SECONDS,
+        cooldownSeconds:
+          result.reason === "daily_limit" ? 0 : THROTTLED_COOLDOWN_SECONDS,
+        reason: result.reason,
       });
       return;
     }

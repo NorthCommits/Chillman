@@ -168,7 +168,10 @@ describe("Playground", () => {
 
   it("editing during the 429 cooldown does not clear the cooldown", async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response("Too Many Requests", { status: 429 }),
+      new Response(JSON.stringify({ reason: "rate_limited" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
     );
     const user = userEvent.setup();
     render(<Playground />);
@@ -207,9 +210,12 @@ describe("Playground", () => {
     expect(chipRaw).toBeInTheDocument();
   });
 
-  it("429 response opens the throttled state with a 30-second cooldown", async () => {
+  it("429 rate_limited opens the throttled state with a 30-second cooldown", async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response("Too Many Requests", { status: 429 }),
+      new Response(JSON.stringify({ reason: "rate_limited" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
     );
     const user = userEvent.setup();
     render(<Playground />);
@@ -221,6 +227,25 @@ describe("Playground", () => {
     ).toMatch("Too many runs in a short time. Wait a moment, then try again.");
     expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
     expect(screen.getByTestId("field-cooldown")).toHaveTextContent("30");
+  });
+
+  it("429 daily_limit shows the day-used-up banner with no cooldown", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ reason: "daily_limit" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<Playground />);
+
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+
+    expect(
+      (await screen.findByRole("alert")).textContent,
+    ).toMatch("The demo's daily limit for this connection is used up. Come back tomorrow.");
+    expect(screen.getByRole("button", { name: /^run$/i })).toBeDisabled();
+    expect(screen.queryByTestId("field-cooldown")).toBeNull();
   });
 
   it("network error while online maps to request_failed", async () => {

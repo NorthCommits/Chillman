@@ -22,9 +22,11 @@ export interface PlaygroundResponse {
   model_error: string | null;
 }
 
+export type ThrottledReason = "rate_limited" | "daily_limit";
+
 export type PlaygroundResult =
   | { kind: "ok"; data: PlaygroundResponse }
-  | { kind: "throttled" }
+  | { kind: "throttled"; reason: ThrottledReason }
   | { kind: "error"; status: number }
   | { kind: "network_error" };
 
@@ -47,7 +49,14 @@ export async function runPlayground(
     return { kind: "network_error" };
   }
   if (response.status === 429) {
-    return { kind: "throttled" };
+    let reason: ThrottledReason = "rate_limited";
+    try {
+      const body = (await response.clone().json()) as { reason?: string };
+      if (body?.reason === "daily_limit") reason = "daily_limit";
+    } catch {
+      /* body was not JSON; keep the default reason */
+    }
+    return { kind: "throttled", reason };
   }
   if (!response.ok) {
     return { kind: "error", status: response.status };

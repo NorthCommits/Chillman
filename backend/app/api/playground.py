@@ -12,7 +12,11 @@ from app.api.playground_schemas import (
     PlaygroundRequest,
     PlaygroundResponse,
 )
-from app.apps.playground_throttle import PlaygroundThrottleStore, ThrottleStoreError
+from app.apps.playground_throttle import (
+    IpThrottleResult,
+    PlaygroundThrottleStore,
+    ThrottleStoreError,
+)
 from app.core.errors import ChilmanError, ModelTimeoutError
 from app.core.logging import LogFields, safe_log
 from app.detect.rules import RuleDetector
@@ -53,12 +57,14 @@ def playground_run(
 ) -> PlaygroundResponse:
     throttle_failed = False
     try:
-        ip_allowed = throttle.consume_ip(source_ip_hash)
+        ip_result = throttle.consume_ip(source_ip_hash)
     except ThrottleStoreError:
-        ip_allowed = True
+        ip_result = IpThrottleResult.ALLOWED
         throttle_failed = True
-    if not ip_allowed:
+    if ip_result == IpThrottleResult.MINUTE_EXCEEDED:
         raise ChilmanError(status_code=429, reason="rate_limited")
+    if ip_result == IpThrottleResult.DAY_EXCEEDED:
+        raise ChilmanError(status_code=429, reason="daily_limit")
 
     detector = RuleDetector()
     raw_detections = detector.detect(body.text)

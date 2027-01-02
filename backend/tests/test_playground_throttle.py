@@ -1,11 +1,15 @@
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 import boto3
 import pytest
+from botocore.exceptions import EndpointConnectionError, NoCredentialsError, ReadTimeoutError
 from moto import mock_aws
 
 from app.apps.playground_throttle import (
+    IpThrottleResult,
     PlaygroundThrottleStore,
     ThrottleStoreError,
     hash_ip,
@@ -68,22 +72,22 @@ def test_hash_ip_is_keyed_and_never_returns_the_raw_ip() -> None:
     assert digest != hash_ip(SecretStr("1" * 64), ip)
 
 
-def test_ip_limit_per_minute_is_enforced(throttle_table) -> None:
+def test_ip_limit_per_minute_returns_minute_exceeded(throttle_table) -> None:
     store = _store(throttle_table, per_minute=5, per_day=30)
     ip = hash_ip(SECRET, "203.0.113.1")
     for _ in range(5):
-        assert store.consume_ip(ip) is True
-    assert store.consume_ip(ip) is False
+        assert store.consume_ip(ip) == IpThrottleResult.ALLOWED
+    assert store.consume_ip(ip) == IpThrottleResult.MINUTE_EXCEEDED
 
 
-def test_ip_limit_per_day_is_enforced_even_when_minute_was_ok(
+def test_ip_limit_per_day_returns_day_exceeded_even_when_minute_was_ok(
     throttle_table,
 ) -> None:
     store = _store(throttle_table, per_minute=100, per_day=30)
     ip = hash_ip(SECRET, "203.0.113.2")
     for _ in range(30):
-        assert store.consume_ip(ip) is True
-    assert store.consume_ip(ip) is False
+        assert store.consume_ip(ip) == IpThrottleResult.ALLOWED
+    assert store.consume_ip(ip) == IpThrottleResult.DAY_EXCEEDED
 
 
 def test_global_model_limit_is_enforced(throttle_table) -> None:
@@ -96,9 +100,9 @@ def test_global_model_limit_is_enforced(throttle_table) -> None:
 def test_limits_are_configurable(throttle_table) -> None:
     store = _store(throttle_table, per_minute=2, per_day=3, model_per_day=1)
     ip = hash_ip(SECRET, "203.0.113.3")
-    assert store.consume_ip(ip) is True
-    assert store.consume_ip(ip) is True
-    assert store.consume_ip(ip) is False
+    assert store.consume_ip(ip) == IpThrottleResult.ALLOWED
+    assert store.consume_ip(ip) == IpThrottleResult.ALLOWED
+    assert store.consume_ip(ip) == IpThrottleResult.MINUTE_EXCEEDED
     assert store.consume_model_call() is True
     assert store.consume_model_call() is False
 
@@ -106,7 +110,7 @@ def test_limits_are_configurable(throttle_table) -> None:
 def test_stored_items_carry_a_ttl_attribute(throttle_table) -> None:
     store = _store(throttle_table)
     ip = hash_ip(SECRET, "203.0.113.4")
-    assert store.consume_ip(ip) is True
+    assert store.consume_ip(ip) == IpThrottleResult.ALLOWED
     table = throttle_table.resource("dynamodb").Table(PLAY_TABLE)
     items = table.scan()["Items"]
     assert items, "expected the throttle counter to be written"
@@ -126,31 +130,44 @@ def test_stored_items_never_contain_a_raw_ip(throttle_table) -> None:
             assert raw_ip not in str(value)
 
 
-def test_parallel_consume_ip_never_lets_more_than_the_limit_through(
+def _serialize_update_item(store: PlaygroundThrottleStore) -> threading.Lock:
+    lock = threading.Lock()
+    raw = store._table.update_item
+
+    def locked(**kwargs):
+        with lock:
+            return raw(**kwargs)
+
+    store._table.update_item = locked
+    return lock
+
+
+def test_parallel_consume_ip_never_exceeds_the_limit_given_atomic_backend(
     throttle_table,
 ) -> None:
     store = _store(throttle_table, per_minute=5, per_day=1000)
+    _serialize_update_item(store)
     ip = hash_ip(SECRET, "203.0.113.99")
     with ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(lambda _: store.consume_ip(ip), range(40)))
-    assert results.count(True) == 5
-    assert results.count(False) == 35
+    allowed = sum(1 for r in results if r == IpThrottleResult.ALLOWED)
+    denied = sum(1 for r in results if r == IpThrottleResult.MINUTE_EXCEEDED)
+    assert allowed == 5
+    assert denied == 35
 
 
-def test_parallel_consume_model_never_lets_more_than_the_limit_through(
+def test_parallel_consume_model_never_exceeds_the_limit_given_atomic_backend(
     throttle_table,
 ) -> None:
     store = _store(throttle_table, model_per_day=3)
+    _serialize_update_item(store)
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda _: store.consume_model_call(), range(20)))
     assert results.count(True) == 3
     assert results.count(False) == 17
 
 
-def test_underlying_store_errors_surface_as_ThrottleStoreError(
-    throttle_table,
-) -> None:
-    store = _store(throttle_table)
+def test_client_error_missing_table_is_ThrottleStoreError(throttle_table) -> None:
     bad = PlaygroundThrottleStore(
         session=throttle_table,
         table_name="does-not-exist",
@@ -162,5 +179,38 @@ def test_underlying_store_errors_surface_as_ThrottleStoreError(
         bad.consume_ip(hash_ip(SECRET, "192.0.2.1"))
     with pytest.raises(ThrottleStoreError):
         bad.consume_model_call()
-    # healthy store still works:
-    assert store.consume_model_call() is True
+
+
+def test_no_credentials_error_is_ThrottleStoreError(throttle_table) -> None:
+    store = _store(throttle_table)
+    with patch.object(store._table, "update_item", side_effect=NoCredentialsError()):
+        with pytest.raises(ThrottleStoreError):
+            store.consume_ip(hash_ip(SECRET, "192.0.2.10"))
+        with pytest.raises(ThrottleStoreError):
+            store.consume_model_call()
+
+
+def test_endpoint_connection_error_is_ThrottleStoreError(throttle_table) -> None:
+    store = _store(throttle_table)
+    error = EndpointConnectionError(endpoint_url="http://unreachable.invalid")
+    with patch.object(store._table, "update_item", side_effect=error):
+        with pytest.raises(ThrottleStoreError):
+            store.consume_ip(hash_ip(SECRET, "192.0.2.11"))
+
+
+def test_read_timeout_is_ThrottleStoreError(throttle_table) -> None:
+    store = _store(throttle_table)
+    error = ReadTimeoutError(endpoint_url="http://slow.invalid")
+    with patch.object(store._table, "update_item", side_effect=error):
+        with pytest.raises(ThrottleStoreError):
+            store.consume_model_call()
+
+
+def test_boto3_client_is_configured_with_short_timeouts_and_no_retries(
+    throttle_table,
+) -> None:
+    store = _store(throttle_table)
+    meta = store._table.meta.client.meta.config
+    assert meta.connect_timeout <= 2
+    assert meta.read_timeout <= 3
+    assert meta.retries.get("total_max_attempts") == 1

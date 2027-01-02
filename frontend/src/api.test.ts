@@ -41,10 +41,21 @@ describe("runPlayground", () => {
     expect(JSON.parse(init.body)).toEqual({ text: "hello", use_model: true });
   });
 
-  it("returns throttled on 429", async () => {
+  it("returns throttled with rate_limited reason on 429 without a body reason", async () => {
     fetchMock.mockResolvedValueOnce(new Response("nope", { status: 429 }));
     const result = await runPlayground("x", false);
-    expect(result).toEqual({ kind: "throttled" });
+    expect(result).toEqual({ kind: "throttled", reason: "rate_limited" });
+  });
+
+  it("returns throttled with daily_limit reason on 429 when the body says so", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ reason: "daily_limit" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const result = await runPlayground("x", false);
+    expect(result).toEqual({ kind: "throttled", reason: "daily_limit" });
   });
 
   it("returns error with status on other non-200", async () => {

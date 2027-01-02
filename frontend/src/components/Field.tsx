@@ -39,7 +39,7 @@ export type FieldState =
       submittedText: string;
       reason: "model_timeout" | "model_error" | "model_limit" | "throttle_failed";
     }
-  | { kind: "throttled"; cooldownSeconds: number }
+  | { kind: "throttled"; cooldownSeconds: number; reason: "rate_limited" | "daily_limit" }
   | { kind: "request_failed" }
   | { kind: "offline" };
 
@@ -96,7 +96,9 @@ function runDisabled(state: FieldState, value: string): boolean {
 function bannerFor(state: FieldState): string | null {
   switch (state.kind) {
     case "throttled":
-      return "Too many runs in a short time. Wait a moment, then try again.";
+      return state.reason === "daily_limit"
+        ? "The demo's daily limit for this connection is used up. Come back tomorrow."
+        : "Too many runs in a short time. Wait a moment, then try again.";
     case "request_failed":
       return "The request did not reach the server. Check the network and try again.";
     case "offline":
@@ -302,7 +304,7 @@ export default function Field(props: FieldProps) {
       {banner ? (
         <div className="field-banner" role="alert">
           {banner}
-          {state.kind === "throttled" ? (
+          {state.kind === "throttled" && state.reason === "rate_limited" ? (
             <span
               className="field-cooldown"
               data-testid="field-cooldown"
