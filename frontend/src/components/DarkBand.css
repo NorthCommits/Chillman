@@ -180,6 +180,11 @@
   justify-self: start;
 }
 
+.live-identifier > [data-variant="after"] {
+  justify-self: stretch;
+  text-align: center;
+}
+
 .live-identifier > .live-identifier-widest {
   visibility: hidden;
   pointer-events: none;

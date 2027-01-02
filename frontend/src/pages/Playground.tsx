@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DarkBand from "../components/DarkBand";
+import ScrollSequence from "../components/ScrollSequence";
 import Field from "../components/Field";
 import type { FieldState, PrefilledExample } from "../components/Field";
 import PageHeader from "../components/PageHeader";
@@ -134,6 +135,9 @@ export default function Playground() {
         />
       </article>
       <DarkBand />
+      <article className="page-content">
+        <ScrollSequence />
+      </article>
     </>
   );
 }
