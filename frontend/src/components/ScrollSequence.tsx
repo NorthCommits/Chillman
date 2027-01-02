@@ -12,6 +12,7 @@ import "./ScrollSequence.css";
 
 const EXAMPLE_RAW = "My PAN is ABCPE1234F and my phone is 9876543210.";
 const EXAMPLE_MASKED = "My PAN is <PAN_1> and my phone is <PHONE_1>.";
+const EXAMPLE_REPLY = "I have noted your PAN ABCPE1234F and phone 9876543210.";
 
 export default function ScrollSequence() {
   const reducedMotion = usePrefersReducedMotion();
@@ -91,8 +92,7 @@ export default function ScrollSequence() {
             <span className="step-heading-number">01</span> Typed
           </h3>
           <p className="step-copy">
-            You type into the Chilman field. Our server receives the raw text
-            exactly as typed, character for character.
+            You send a message. Our server receives it exactly as typed.
           </p>
           <pre className="step-sample">{EXAMPLE_RAW}</pre>
           <p className="step-note">Made-up example.</p>
@@ -109,9 +109,9 @@ export default function ScrollSequence() {
             <span className="step-heading-number">02</span> Detected
           </h3>
           <p className="step-copy">
-            Our detectors scan the raw text for Indian identifiers in English,
-            Hindi and Hinglish. What they find is marked inside the sentence;
-            anything they miss stays in the sentence as typed.
+            Rules scan the text for Indian identifiers such as Aadhaar, PAN
+            and phone numbers, including numbers written in Devanagari digits.
+            What they find is marked; anything they miss stays as typed.
           </p>
           <p className="step-sample">
             My PAN is{" "}
@@ -159,9 +159,9 @@ export default function ScrollSequence() {
             <span className="step-heading-number">04</span> Sent
           </h3>
           <p className="step-copy">
-            Only the masked text reaches the model, which runs in the United
-            States. Any identifier our detectors miss is sent as typed — the
-            model sees it unchanged. Names and addresses are not masked either.
+            Only the masked text reaches the model. In this demo the model
+            runs in the United States. Any identifier our detectors miss is
+            sent as typed. Names and addresses are not masked either.
           </p>
           <pre className="step-sample">{EXAMPLE_MASKED}</pre>
           <p className="step-note">Made-up example.</p>
@@ -178,12 +178,11 @@ export default function ScrollSequence() {
             <span className="step-heading-number">05</span> Restored
           </h3>
           <p className="step-copy">
-            The model's reply comes back. Our server restores the real values
-            from the token mapping before anything leaves the server for the
-            browser.
+            The model replies using the tokens. Our server swaps the real
+            values back in before returning the reply.
           </p>
-          <pre className="step-sample">{EXAMPLE_RAW}</pre>
-          <p className="step-note">Made-up example.</p>
+          <pre className="step-sample">{EXAMPLE_REPLY}</pre>
+          <p className="step-note">Made-up example reply.</p>
         </section>
       </div>
     </div>

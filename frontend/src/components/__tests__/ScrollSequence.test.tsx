@@ -17,15 +17,24 @@ describe("ScrollSequence", () => {
     expect(screen.getByTestId("steptick")).toBeInTheDocument();
   });
 
-  it("every step copy is true to the backend: raw text received, token mapping private, only masked text reaches a model in the United States, missed identifiers sent as typed, reply restored", () => {
+  it("each step's copy matches the approved wording", () => {
     render(<ScrollSequence />);
-    const text = screen.getByTestId("scroll-sequence").textContent ?? "";
-    expect(text).toMatch(/raw text/i);
-    expect(text).toMatch(/token mapping/i);
-    expect(text).toMatch(/United States/);
-    expect(text).toMatch(/masked text/i);
-    expect(text).toMatch(/sent as typed/i);
-    expect(text).toMatch(/restore[ds]/i);
+    const copyFor = (n: number) =>
+      screen
+        .getByTestId(`step-section-${n}`)
+        .querySelector(".step-copy")?.textContent;
+    expect(copyFor(1)).toBe(
+      "You send a message. Our server receives it exactly as typed.",
+    );
+    expect(copyFor(2)).toBe(
+      "Rules scan the text for Indian identifiers such as Aadhaar, PAN and phone numbers, including numbers written in Devanagari digits. What they find is marked; anything they miss stays as typed.",
+    );
+    expect(copyFor(4)).toBe(
+      "Only the masked text reaches the model. In this demo the model runs in the United States. Any identifier our detectors miss is sent as typed. Names and addresses are not masked either.",
+    );
+    expect(copyFor(5)).toBe(
+      "The model replies using the tokens. Our server swaps the real values back in before returning the reply.",
+    );
   });
 
   it("labels every example as made-up so it cannot read as the reader's own data", () => {
@@ -34,6 +43,17 @@ describe("ScrollSequence", () => {
       const section = screen.getByTestId(`step-section-${n}`);
       expect(section.textContent ?? "").toMatch(/Made-up example/i);
     }
+  });
+
+  it("step 5 samples a made-up reply and notes it as such", () => {
+    render(<ScrollSequence />);
+    const step5 = screen.getByTestId("step-section-5");
+    const sample = step5.querySelector(".step-sample");
+    expect(sample?.textContent).toBe(
+      "I have noted your PAN ABCPE1234F and phone 9876543210.",
+    );
+    const note = step5.querySelector(".step-note");
+    expect(note?.textContent?.trim()).toBe("Made-up example reply.");
   });
 
   it("step 3 reuses the live line and does not repeat the three storyboard frames", () => {
