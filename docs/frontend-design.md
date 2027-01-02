@@ -236,9 +236,13 @@ States: default, hover (brings up the identifier's character range in the field 
 
 The one dark element on the page. Used only in the hero and in scroll step 3.
 
-States (hero, live line): `before` (raw identifiers highlighted), `passing` (two warm strips fade in inside each identifier's dark well — one along the top edge, one along the bottom — above and below the glyphs; never across a character, never outside the box), `after` (tokens in place of identifiers), `hold` (the final state after the animation completes). Reduced motion: the line is painted in `after` from page load and no strips animate.
+States (hero, live line): `before` (raw identifiers highlighted), `passing` (two warm strips fade in inside each identifier's dark well — one along the top edge, one along the bottom — above and below the glyphs; never across a character, never outside the box), `after` (tokens in place of identifiers), `hold` (the final state after the animation completes). Each identifier slot reserves the width of its widest variant, so the line does not reflow or jump between states even though tokens and raw values differ in character count.
 
-Below the live line, three captioned frames — `StoryboardFrame` — show the three states side by side (on mobile, stacked). These are static and present whether or not motion is enabled.
+Trigger: an IntersectionObserver is attached to the live line itself, at `threshold: 1`, so nothing animates until the whole line has scrolled inside the viewport — partial visibility of the band does not count. Before the observer fires the line rests in `before` (raw identifiers highlighted), so the reader never sees tokens first and then a jump back to raw. A small **Replay** text button in the band's header restarts the run.
+
+Reduced motion: the line is painted in `after` from page load, no strips animate, and the Replay button is not rendered. The three captioned storyboard frames below (`before`, `passing`, `after`) remain, so the reader still sees the transformation side by side.
+
+Below the live line, three captioned frames — `StoryboardFrame` — show the states side by side (on mobile, stacked), whether or not motion is allowed.
 
 ### 3.7 `StepTick`
 
@@ -418,11 +422,13 @@ Three motions, not more.
 
 **What.** A single inline line in the hero's dark band cycles `before → passing → after → hold`. Each identifier span has `background: var(--c-band)` (a dark well). In `passing`, two horizontal strips fade in inside the well — one along the top edge, one along the bottom — each carrying a `repeating-linear-gradient(90deg, var(--c-slat) 0 3px, transparent 3px 7px)` of warm light. The strips sit strictly inside the identifier's box, above and below the glyphs. Nothing crosses a character; nothing leaves the box. Opacity ramps in 0 → 1 → 0 across the state.
 
-**Trigger.** Page load for the hero line. IntersectionObserver for scroll step 3 (triggered once when step 3 enters the viewport; a rerun is tied to a small "Run again" text link in Fraunces, sentence case).
+**Trigger.** IntersectionObserver attached to the live line itself, at `threshold: 1` — the run starts only when the whole line has scrolled inside the viewport, so partial visibility of the dark band does not fire it. Before the observer fires the line rests in `before` (raw identifiers highlighted), so the reader never sees tokens first and then jumps back to raw. A small **Replay** text button in the band's header (Fraunces italic, sentence case) re-runs the cycle on demand. The driver is a single `useSignaturePhases` hook reused across the hero and scroll step 3.
 
-**Duration / easing.** `--dur-sign` (900 ms) with `--ease-out`. The three states split 20 % / 55 % / 25 %.
+**No reflow.** Each identifier in the live line is an inline-grid cell that reserves the width of its widest variant (raw vs. token). The three variants are stacked in the same cell and cross-fade via `opacity`; the line's width and line breaks do not change between states.
 
-**Reduced motion.** The line is painted in `after` from page load. The three-frame storyboard below remains, captioned, so nothing is lost. The link reads "Run again" but does nothing animated — it cycles the static state labels.
+**Duration / easing.** `before` 900 ms, `passing` 1000 ms, `after` 600 ms, then `hold` — 2500 ms total, with `--ease-out`.
+
+**Reduced motion.** The live line is painted in `after` from page load, no strips animate, and the Replay button is not rendered. The three captioned storyboard frames (`before`, `passing`, `after`) remain below, so the reader still sees the transformation side by side.
 
 ### 5.2 Microinteractions
 

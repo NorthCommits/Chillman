@@ -2,7 +2,7 @@
   background: var(--c-band);
   color: var(--c-band-ink);
   padding-block: var(--s-7);
-  margin-block-start: var(--s-7);
+  margin-block-start: var(--s-6);
 }
 
 .darkband-inner {
@@ -14,6 +14,13 @@
   gap: var(--s-6);
 }
 
+.darkband-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
 .darkband-heading {
   font-family: var(--f-body);
   font-size: var(--t-sm);
@@ -22,6 +29,30 @@
   margin: 0;
   letter-spacing: 0.02em;
   text-transform: none;
+}
+
+.darkband-replay {
+  font-family: var(--f-display);
+  font-size: var(--t-sm);
+  font-style: italic;
+  color: var(--c-band-ink);
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.darkband-replay:hover {
+  color: var(--c-slat);
+}
+
+.darkband-replay:focus-visible {
+  outline: 2px solid var(--c-slat);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
 }
 
 .darkband-live {
@@ -135,4 +166,90 @@
 
 .storyboard-frame-sentence {
   line-height: 2;
+}
+
+.live-identifier {
+  display: inline-grid;
+  grid-template-areas: "slot";
+  vertical-align: baseline;
+}
+
+.live-identifier > [data-variant],
+.live-identifier > .live-identifier-widest {
+  grid-area: slot;
+  justify-self: start;
+}
+
+.live-identifier > .live-identifier-widest {
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.live-identifier > [data-variant] {
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+  border-radius: 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.darkband-live--before .live-identifier > [data-variant="before"],
+.darkband-live--passing .live-identifier > [data-variant="passing"],
+.darkband-live--after .live-identifier > [data-variant="after"] {
+  opacity: 1;
+}
+
+.live-identifier-before {
+  background-color: var(--c-highlight);
+  color: var(--c-ink);
+  padding: 0 4px;
+}
+
+.live-identifier-passing {
+  position: relative;
+  background-color: color-mix(in srgb, var(--c-band) 80%, white 20%);
+  color: var(--c-band-ink);
+  padding: 6px 6px;
+}
+
+.live-identifier-glyphs {
+  position: relative;
+  z-index: 1;
+}
+
+.live-identifier-strip {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  background: var(--c-slat);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+  pointer-events: none;
+}
+
+.live-identifier-strip--top {
+  top: 2px;
+}
+
+.live-identifier-strip--bottom {
+  bottom: 2px;
+}
+
+.darkband-live--passing .live-identifier-strip {
+  opacity: 1;
+}
+
+.live-identifier-after {
+  background-color: var(--c-slat);
+  color: var(--c-band);
+  padding: 4px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-identifier > [data-variant],
+  .live-identifier-strip {
+    transition: none;
+  }
 }

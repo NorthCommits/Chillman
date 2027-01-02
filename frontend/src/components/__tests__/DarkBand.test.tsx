@@ -28,13 +28,13 @@ describe("DarkBand", () => {
     expect(EXAMPLE_CAPTION).toBe("Example");
   });
 
-  it("paints the live line in the hold state: tokens in place of identifiers", () => {
+  it("renders the after variant of the live line with tokens in place of identifiers", () => {
     render(<DarkBand spans={SPANS} />);
     const live = screen.getByTestId("darkband-live");
-    expect(within(live).getByText("<PAN_1>")).toBeInTheDocument();
-    expect(within(live).getByText("<PHONE_1>")).toBeInTheDocument();
-    expect(within(live).queryByText("ABCPE1234F")).not.toBeInTheDocument();
-    expect(within(live).queryByText("9876543210")).not.toBeInTheDocument();
+    const afterVariants = live.querySelectorAll("[data-variant='after']");
+    const tokenLabels = Array.from(afterVariants).map((el) => el.textContent);
+    expect(tokenLabels).toContain("<PAN_1>");
+    expect(tokenLabels).toContain("<PHONE_1>");
   });
 
   it("does not claim every identifier is masked", () => {
@@ -111,6 +111,61 @@ describe("DarkBand", () => {
     render(<DarkBand spans={SPANS} />);
     for (const caption of Object.values(FRAME_CAPTIONS)) {
       expect(screen.getByText(caption)).toBeInTheDocument();
+    }
+  });
+
+  it("renders a Replay text button when motion is allowed", () => {
+    render(<DarkBand spans={SPANS} />);
+    const button = screen.getByRole("button", { name: /^replay$/i });
+    expect(button).toBeInTheDocument();
+    expect(button.tagName).toBe("BUTTON");
+  });
+
+  it("under prefers-reduced-motion: live line holds on after, no Replay button, but all three storyboard frames remain", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("prefers-reduced-motion: reduce"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+      onchange: null,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      render(<DarkBand spans={SPANS} />);
+      expect(
+        screen.queryByRole("button", { name: /^replay$/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-before")).toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-passing")).toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-after")).toBeInTheDocument();
+      expect(screen.getByTestId("darkband-live")).toHaveAttribute(
+        "data-phase",
+        "hold",
+      );
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("when motion is allowed the live line starts in 'before' (raw), so it never shows tokens and jumps back", () => {
+    render(<DarkBand spans={SPANS} />);
+    const live = screen.getByTestId("darkband-live");
+    expect(live).toHaveAttribute("data-phase", "before");
+    expect(live.className).toContain("darkband-live--before");
+  });
+
+  it("live line stacks all three identifier variants so it does not reflow between phases", () => {
+    const { container } = render(<DarkBand spans={SPANS} />);
+    const live = container.querySelector("[data-testid='darkband-live']")!;
+    const identifiers = live.querySelectorAll(".live-identifier");
+    expect(identifiers.length).toBe(2);
+    for (const el of identifiers) {
+      expect(el.querySelector("[data-variant='before']")).not.toBeNull();
+      expect(el.querySelector("[data-variant='passing']")).not.toBeNull();
+      expect(el.querySelector("[data-variant='after']")).not.toBeNull();
     }
   });
 

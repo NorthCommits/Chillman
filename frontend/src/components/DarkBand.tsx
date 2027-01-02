@@ -1,3 +1,10 @@
+import { useRef, useState } from "react";
+import {
+  useInView,
+  usePrefersReducedMotion,
+  useSignaturePhases,
+} from "../lib/useSignaturePhases";
+import LiveLine, { currentVariantFor } from "./LiveLine";
 import "./DarkBand.css";
 
 export type StoryboardState = "before" | "passing" | "after";
@@ -41,19 +48,19 @@ export function StoryboardFrame({
       data-testid={`storyboard-frame-${state}`}
     >
       <p className="storyboard-frame-sentence">
-        <Sentence spans={spans} state={state} />
+        <StoryboardSentence spans={spans} state={state} />
       </p>
       <figcaption className="storyboard-frame-caption">{caption}</figcaption>
     </figure>
   );
 }
 
-interface SentenceProps {
+interface StoryboardSentenceProps {
   spans: readonly StoryboardSpan[];
   state: StoryboardState;
 }
 
-function Sentence({ spans, state }: SentenceProps) {
+function StoryboardSentence({ spans, state }: StoryboardSentenceProps) {
   return (
     <>
       {spans.map((span, index) => {
@@ -88,6 +95,22 @@ export interface DarkBandProps {
 }
 
 export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
+  const liveRef = useRef<HTMLParagraphElement>(null);
+  const [runId, setRunId] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
+  const inView = useInView(liveRef, { threshold: 1 });
+  const cyclePhase = useSignaturePhases({
+    enabled: inView && !reducedMotion,
+    runId,
+  });
+  const phase = reducedMotion ? "hold" : cyclePhase;
+  const variant = currentVariantFor(phase);
+  const storyboardStates: readonly StoryboardState[] = [
+    "before",
+    "passing",
+    "after",
+  ];
+
   return (
     <section
       className="darkband"
@@ -95,28 +118,37 @@ export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
       data-testid="darkband"
     >
       <div className="darkband-inner">
-        <h2 id="darkband-heading" className="darkband-heading">
-          {EXAMPLE_CAPTION}
-        </h2>
-        <p className="darkband-live" data-testid="darkband-live">
-          <Sentence spans={spans} state="after" />
+        <div className="darkband-header">
+          <h2 id="darkband-heading" className="darkband-heading">
+            {EXAMPLE_CAPTION}
+          </h2>
+          {reducedMotion ? null : (
+            <button
+              type="button"
+              className="darkband-replay"
+              onClick={() => setRunId((n) => n + 1)}
+            >
+              Replay
+            </button>
+          )}
+        </div>
+        <p
+          ref={liveRef}
+          className={`darkband-live darkband-live--${variant}`}
+          data-testid="darkband-live"
+          data-phase={phase}
+        >
+          <LiveLine spans={spans} />
         </p>
         <div className="storyboard">
-          <StoryboardFrame
-            state="before"
-            caption={FRAME_CAPTIONS.before}
-            spans={spans}
-          />
-          <StoryboardFrame
-            state="passing"
-            caption={FRAME_CAPTIONS.passing}
-            spans={spans}
-          />
-          <StoryboardFrame
-            state="after"
-            caption={FRAME_CAPTIONS.after}
-            spans={spans}
-          />
+          {storyboardStates.map((state) => (
+            <StoryboardFrame
+              key={state}
+              state={state}
+              caption={FRAME_CAPTIONS[state]}
+              spans={spans}
+            />
+          ))}
         </div>
       </div>
     </section>
