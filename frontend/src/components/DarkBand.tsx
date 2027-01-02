@@ -95,22 +95,24 @@ export interface DarkBandProps {
 }
 
 export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
-  const sectionRef = useRef<HTMLElement>(null);
+  const liveRef = useRef<HTMLParagraphElement>(null);
   const [runId, setRunId] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
-  const inView = useInView(sectionRef, { threshold: 0.3 });
-  const phase = useSignaturePhases({
+  const inView = useInView(liveRef, { threshold: 1 });
+  const cyclePhase = useSignaturePhases({
     enabled: inView && !reducedMotion,
     runId,
   });
+  const phase = reducedMotion ? "hold" : cyclePhase;
   const variant = currentVariantFor(phase);
-  const storyboardStates: readonly StoryboardState[] = reducedMotion
-    ? ["before", "after"]
-    : ["before", "passing", "after"];
+  const storyboardStates: readonly StoryboardState[] = [
+    "before",
+    "passing",
+    "after",
+  ];
 
   return (
     <section
-      ref={sectionRef}
       className="darkband"
       aria-labelledby="darkband-heading"
       data-testid="darkband"
@@ -131,6 +133,7 @@ export default function DarkBand({ spans = EXAMPLE_SPANS }: DarkBandProps) {
           )}
         </div>
         <p
+          ref={liveRef}
           className={`darkband-live darkband-live--${variant}`}
           data-testid="darkband-live"
           data-phase={phase}

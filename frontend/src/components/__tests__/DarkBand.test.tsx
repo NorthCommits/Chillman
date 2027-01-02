@@ -121,7 +121,7 @@ describe("DarkBand", () => {
     expect(button.tagName).toBe("BUTTON");
   });
 
-  it("under prefers-reduced-motion: no Replay button, no passing storyboard frame, live line in hold", () => {
+  it("under prefers-reduced-motion: live line holds on after, no Replay button, but all three storyboard frames remain", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: query.includes("prefers-reduced-motion: reduce"),
@@ -138,9 +138,9 @@ describe("DarkBand", () => {
       expect(
         screen.queryByRole("button", { name: /^replay$/i }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByTestId("storyboard-frame-passing"),
-      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-before")).toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-passing")).toBeInTheDocument();
+      expect(screen.getByTestId("storyboard-frame-after")).toBeInTheDocument();
       expect(screen.getByTestId("darkband-live")).toHaveAttribute(
         "data-phase",
         "hold",
@@ -148,6 +148,13 @@ describe("DarkBand", () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+
+  it("when motion is allowed the live line starts in 'before' (raw), so it never shows tokens and jumps back", () => {
+    render(<DarkBand spans={SPANS} />);
+    const live = screen.getByTestId("darkband-live");
+    expect(live).toHaveAttribute("data-phase", "before");
+    expect(live.className).toContain("darkband-live--before");
   });
 
   it("live line stacks all three identifier variants so it does not reflow between phases", () => {

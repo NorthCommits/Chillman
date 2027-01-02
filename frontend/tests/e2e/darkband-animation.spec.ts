@@ -27,35 +27,77 @@ async function liveLineBox(
 }
 
 test.describe("DarkBand signature animation", () => {
-  test("waits for the band to scroll into view before cycling before -> passing -> after -> hold", async ({
+  test("at 1440x800, nothing animates until the whole live line is inside the viewport; when the phase first leaves 'before' the line's bottom is on screen", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 420 });
+    await page.setViewportSize({ width: 1440, height: 800 });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(250);
-    expect(await currentPhase(page)).toBe("hold");
+    await page.waitForTimeout(300);
+    expect(await currentPhase(page)).toBe("before");
 
-    await page.evaluate(() => {
-      const band = document.querySelector(
-        "[data-testid='darkband']",
-      ) as HTMLElement | null;
-      band?.scrollIntoView({ block: "center" });
+    const partial = await page.evaluate(() => {
+      const line = document.querySelector(
+        "[data-testid='darkband-live']",
+      ) as HTMLElement;
+      const rect = line.getBoundingClientRect();
+      const targetTop = window.innerHeight - rect.height / 2;
+      const delta = rect.top - targetTop;
+      window.scrollTo(0, window.scrollY + delta);
+      const after = line.getBoundingClientRect();
+      return { top: after.top, bottom: after.bottom, vh: window.innerHeight };
     });
+    expect(partial.top).toBeLessThan(partial.vh);
+    expect(partial.bottom).toBeGreaterThan(partial.vh);
+    await page.waitForTimeout(600);
+    expect(await currentPhase(page)).toBe("before");
 
-    await expect
-      .poll(async () => currentPhase(page), { timeout: 1500 })
-      .toBe("before");
-    await expect
-      .poll(async () => currentPhase(page), { timeout: 1500 })
-      .toBe("passing");
-    await expect
-      .poll(async () => currentPhase(page), { timeout: 2000 })
-      .toBe("after");
-    await expect
-      .poll(async () => currentPhase(page), { timeout: 2000 })
-      .toBe("hold");
+    let leaveInfo = { phase: "before", bottom: 0, vh: 0 };
+    const deadline = Date.now() + 4000;
+    let stepY = partial.bottom - partial.vh;
+    while (Date.now() < deadline) {
+      await page.evaluate((dy) => window.scrollBy(0, dy), 20);
+      stepY += 20;
+      await page.waitForTimeout(80);
+      const sample = await page.evaluate(() => {
+        const line = document.querySelector(
+          "[data-testid='darkband-live']",
+        ) as HTMLElement;
+        const rect = line.getBoundingClientRect();
+        return {
+          phase: line.dataset.phase ?? "",
+          bottom: rect.bottom,
+          vh: window.innerHeight,
+        };
+      });
+      if (sample.phase !== "before") {
+        leaveInfo = sample;
+        break;
+      }
+      if (stepY > 2000) break;
+    }
+    expect(leaveInfo.phase).not.toBe("before");
+    expect(leaveInfo.bottom).toBeGreaterThan(0);
+    expect(leaveInfo.bottom).toBeLessThanOrEqual(leaveInfo.vh + 1);
+  });
+
+  test("before the motion starts the live line shows the raw 'before' state, never tokens", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    expect(await currentPhase(page)).toBe("before");
+    const className = await page.evaluate(
+      () =>
+        document.querySelector("[data-testid='darkband-live']")?.className ??
+        "",
+    );
+    expect(className).toContain("darkband-live--before");
+    expect(className).not.toContain("darkband-live--after");
   });
 
   test("Replay button restarts the cycle", async ({ page }) => {
@@ -69,7 +111,7 @@ test.describe("DarkBand signature animation", () => {
       band?.scrollIntoView({ block: "center" });
     });
     await expect
-      .poll(async () => currentPhase(page), { timeout: 2500 })
+      .poll(async () => currentPhase(page), { timeout: 4000 })
       .toBe("hold");
 
     await page.getByRole("button", { name: /^replay$/i }).click();
@@ -77,7 +119,7 @@ test.describe("DarkBand signature animation", () => {
       .poll(async () => currentPhase(page), { timeout: 500 })
       .toBe("before");
     await expect
-      .poll(async () => currentPhase(page), { timeout: 2000 })
+      .poll(async () => currentPhase(page), { timeout: 4000 })
       .toBe("hold");
   });
 
@@ -101,13 +143,13 @@ test.describe("DarkBand signature animation", () => {
       ) as HTMLElement | null;
       if (!live) return [];
       const seen: Record<string, { width: number; height: number }> = {};
-      for (let elapsed = 0; elapsed < 1400 && Object.keys(seen).length < 4; elapsed += 30) {
+      for (let elapsed = 0; elapsed < 3200 && Object.keys(seen).length < 4; elapsed += 40) {
         const phase = live.dataset.phase ?? "";
         if (phase && !seen[phase]) {
           const rect = live.getBoundingClientRect();
           seen[phase] = { width: rect.width, height: rect.height };
         }
-        await new Promise((r) => setTimeout(r, 30));
+        await new Promise((r) => setTimeout(r, 40));
       }
       return Object.entries(seen).map(([phase, box]) => ({
         phase,
@@ -123,7 +165,7 @@ test.describe("DarkBand signature animation", () => {
     }
   });
 
-  test("with prefers-reduced-motion: line holds on after from the start and no Replay button renders", async ({
+  test("with prefers-reduced-motion: live line holds on after, no Replay button, all three storyboard frames remain", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -136,8 +178,14 @@ test.describe("DarkBand signature animation", () => {
       page.getByRole("button", { name: /^replay$/i }),
     ).toHaveCount(0);
     await expect(
+      page.locator("[data-testid='storyboard-frame-before']"),
+    ).toHaveCount(1);
+    await expect(
       page.locator("[data-testid='storyboard-frame-passing']"),
-    ).toHaveCount(0);
+    ).toHaveCount(1);
+    await expect(
+      page.locator("[data-testid='storyboard-frame-after']"),
+    ).toHaveCount(1);
   });
 
   test("passing strips change opacity as the phase changes", async ({ page }) => {

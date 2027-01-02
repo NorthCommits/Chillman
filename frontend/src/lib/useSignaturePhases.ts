@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 export type SignaturePhase = "before" | "passing" | "after" | "hold";
 
 export const SIGNATURE_DURATIONS = {
-  before: 180,
-  passing: 495,
-  after: 225,
+  before: 900,
+  passing: 1000,
+  after: 600,
 } as const;
 
 export interface UseSignaturePhasesOptions {
@@ -17,11 +17,11 @@ export function useSignaturePhases({
   enabled,
   runId = 0,
 }: UseSignaturePhasesOptions): SignaturePhase {
-  const [phase, setPhase] = useState<SignaturePhase>("hold");
+  const [phase, setPhase] = useState<SignaturePhase>("before");
 
   useEffect(() => {
     if (!enabled) {
-      setPhase("hold");
+      setPhase("before");
       return;
     }
     setPhase("before");
