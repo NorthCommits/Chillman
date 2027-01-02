@@ -252,9 +252,15 @@ States: default, current (the label flips to `--c-stamp` and weight 500), past (
 
 ### 3.8 `ScrollSequence`
 
-One long section; each step is a `<section>` with `data-step="1..5"`. One shared sticky rail (`StepTick`) at the top. One shared sentence that changes per step (the hero line travels with the reader).
+One long block below the hero and the DarkBand. Each step is a `<section id="step-0N">` and all five are rendered on page load — normal page scrolling only, no scroll hijacking or snapping. The shared sticky `StepTick` sits across the top; clicking or keyboard-activating one of its anchor links jumps to the matching step.
 
-Step 3 reuses the `DarkBand` component.
+An IntersectionObserver (`rootMargin: -45% 0 -45% 0`) watches each step's section and updates `data-step-current` on the `StepTick` as the reader crosses each one's middle band.
+
+Step 3 reuses DarkBand's `LiveLine` component and the shared `useSignaturePhases` hook — its animation fires the first time the live line itself is fully visible (observer threshold 1). The three captioned storyboard frames live inside DarkBand, above the scroll sequence, and are not repeated in step 3.
+
+Every step's copy is true to the backend: our server receives the raw text, keeps the token mapping in memory only, sends only the masked text to a model in the United States, sends any identifier its detectors miss as typed, and restores the real values from the mapping on the reply. Each sample sentence is labelled as a made-up example so nothing reads as the reader's own data.
+
+Reduced motion: no observer runs, every step paints as a static state from page load, the `StepTick` stays sticky, and step 3's live line holds on `after`.
 
 ### 3.9 `TypesGallery`
 
