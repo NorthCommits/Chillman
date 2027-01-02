@@ -43,6 +43,22 @@ describe("ScrollSequence", () => {
     expect(step3.querySelector("[data-testid^='storyboard-frame-']")).toBeNull();
   });
 
+  it("step 3's copy matches the backend-approved wording (demo keeps mapping per-request, proxy stores it encrypted)", () => {
+    render(<ScrollSequence />);
+    const step3 = screen.getByTestId("step-section-3");
+    const copy = step3.querySelector(".step-copy");
+    expect(copy?.textContent).toBe(
+      "The server swaps each detected identifier for a token. In this demo the mapping lasts only for your request. In the proxy itself, it is stored encrypted so replies can be restored and your records audited.",
+    );
+  });
+
+  it("step 3's note reads only 'Made-up example.' with no storyboard aside", () => {
+    render(<ScrollSequence />);
+    const step3 = screen.getByTestId("step-section-3");
+    const note = step3.querySelector(".step-note");
+    expect(note?.textContent?.trim()).toBe("Made-up example.");
+  });
+
   it("step 3 holds on the after state when prefers-reduced-motion is set", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({

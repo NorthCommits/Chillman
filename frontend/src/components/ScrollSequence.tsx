@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import StepTick from "./StepTick";
 import LiveLine from "./LiveLine";
 import { EXAMPLE_SPANS } from "./DarkBand";
@@ -17,7 +17,30 @@ export default function ScrollSequence() {
   const reducedMotion = usePrefersReducedMotion();
   const [currentStep, setCurrentStep] = useState(1);
   const sectionRefs = useRef<Array<HTMLElement | null>>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const tickNav = root.querySelector(
+      "[data-testid='steptick']",
+    ) as HTMLElement | null;
+    if (!tickNav) return;
+    const apply = () => {
+      const height = tickNav.getBoundingClientRect().height;
+      root.style.setProperty("--steptick-height", `${Math.ceil(height)}px`);
+    };
+    apply();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(apply);
+    observer.observe(tickNav);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", apply);
+    };
+  }, []);
   const liveInView = useInView(liveRef, { threshold: 1 });
   const cyclePhase = useSignaturePhases({
     enabled: liveInView && !reducedMotion,
@@ -50,7 +73,11 @@ export default function ScrollSequence() {
   };
 
   return (
-    <div className="scroll-sequence" data-testid="scroll-sequence">
+    <div
+      className="scroll-sequence"
+      data-testid="scroll-sequence"
+      ref={rootRef}
+    >
       <StepTick currentStep={currentStep} />
       <div className="scroll-sequence-steps">
         <section
@@ -105,9 +132,10 @@ export default function ScrollSequence() {
             <span className="step-heading-number">03</span> Masked
           </h3>
           <p className="step-copy">
-            The server swaps each detected identifier for a token and keeps the
-            token mapping in memory only. The raw values are never written to
-            logs or reused across visitors.
+            The server swaps each detected identifier for a token. In this
+            demo the mapping lasts only for your request. In the proxy itself,
+            it is stored encrypted so replies can be restored and your records
+            audited.
           </p>
           <p
             ref={liveRef}
@@ -117,10 +145,7 @@ export default function ScrollSequence() {
           >
             <LiveLine spans={EXAMPLE_SPANS} />
           </p>
-          <p className="step-note">
-            Made-up example. The three-frame storyboard above sits in the
-            DarkBand, so it does not repeat here.
-          </p>
+          <p className="step-note">Made-up example.</p>
         </section>
 
         <section
